@@ -1,0 +1,23 @@
+[
+ {
+  "shape": "Narrative Workflow",
+  "theme": "Coral",
+  "axes": "light/grotesk-sans/warm",
+  "hero": "Counter",
+  "nav": "edge-aligned wordmark and quiet sign-in action",
+  "footer": "mast",
+  "imagery": "product sample in public-catalog slot",
+  "photos": [],
+  "entry": "Phase 1 foundation public shell",
+  "fingerprint": "Narrative Workflow/Counter/edge-aligned/mast/product/index",
+  "sections": [
+   "Hero",
+   "Footer"
+  ],
+  "signature": "cotton index-card tool ledger with private lender details",
+  "waived": ["77"],
+  "prompt": "LendLoop neighborhood tool-lending board, utilitarian editorial lending ledger, mobile-first, no generic SaaS design",
+  "date": "2026-11-29",
+  "mode": "build"
+ }
+]

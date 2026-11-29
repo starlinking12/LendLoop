@@ -1,0 +1,81 @@
+# Security and data minimization
+
+## Implemented controls in Phase 1
+
+- Clerk identities are required for user provisioning; anonymous mutations are rejected.
+- New users default to `user`. Initial admins require an exact Clerk subject match in the server-only `ADMIN_CLERK_IDS` variable.
+- Provisioning accepts no role, email, ownership, or trusted-lender argument from the client.
+- Convex user records contain no email address.
+- Response headers include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, a strict referrer policy, a restricted permissions policy, and `Cross-Origin-Opener-Policy: same-origin-allow-popups`.
+- `X-Powered-By` is disabled.
+- Real environment files, local backend state, n8n data, and test artifacts are ignored.
+- n8n binds to loopback only, uses a required encryption key, and disables diagnostics and personalization.
+- CI configuration requests read-only repository permissions and includes dependency auditing.
+- Dependencies currently report no npm audit vulnerabilities. This is a point-in-time result, not a continuing guarantee.
+
+## Authorization matrix for implementation
+
+| Capability | Anonymous | User | Admin |
+| --- | --- | --- | --- |
+| Read public tool name/category | Planned Phase 2 | Planned Phase 2 | Planned Phase 2 |
+| Create listing | Deny | Own records only | Own records only |
+| Edit/delete listing | Deny | Own records, with active-loan guard | Any listing for admin removal |
+| Request tool | Deny | Others’ available tools only | Same user rules |
+| Approve/decline | Deny | Requests on own tools only | Explicit admin policy required before implementation |
+| Mark returned | Deny | Authorized loan participant only | Any loan |
+| View all loans | Deny | Deny | Allow |
+| Set Trusted Lender | Deny | Deny | Allow |
+| Integration write-back | Deny | Deny | Signed n8n caller only |
+
+Every row that changes or returns protected data must be enforced in its Convex function. Client-disabled buttons and hidden routes do not count as enforcement.
+
+## Threat model
+
+| Threat | Control or planned control |
+| --- | --- |
+| Anonymous caller invokes a protected mutation | Clerk identity check inside every protected Convex function |
+| User edits another neighbor’s listing or request | Database-backed ownership/participation check after identity resolution |
+| Client assigns itself admin or Trusted Lender | No client role mutation; exact server allowlist and admin-only mutation |
+| Public response leaks owner details | Dedicated Phase 2 projection returning ID, name, and category only |
+| Stolen integration secret | Separate secrets per direction/environment, no source or workflow exports, rotation procedure |
+| Webhook payload is modified | Raw-body HMAC SHA-256 with constant-time comparison in Phase 4 |
+| Signed request is replayed | Timestamp tolerance, stable event ID, expiring Convex receipt in Phase 4 |
+| Retry duplicates a notification or reminder | Transactional idempotency key check in Phase 4 |
+| Failed automation disappears | Bounded retries, visible execution failures, shared n8n error workflow in Phase 4 |
+| Stored XSS through listing content | React text rendering, strict length/format validation, no `dangerouslySetInnerHTML` |
+| n8n editor is exposed | Loopback-only local binding; private HTTPS deployment and access control in production |
+| Secrets enter logs | Opaque IDs, sanitized errors, no request-body or credential logging |
+| Dependency compromise | Lockfile, npm audit, scoped CI permissions, dependency update configuration |
+
+## Data-minimization decisions
+
+- Store Clerk subject and an optional display name, not an email address.
+- Send only event ID, type, loan ID, and recipient ID to the mock notifier unless another field is demonstrably necessary.
+- Keep automation history as minimal status and timestamps, not full webhook payloads.
+- Use date-only loan ranges rather than location, address, or precise pickup data.
+- Do not add tool photos, precise location, messaging, or analytics to the take-home scope.
+- Keep local n8n telemetry and personalization disabled.
+
+## Secrets inventory
+
+| Value | Location | Exportable |
+| --- | --- | --- |
+| Clerk secret key | Next.js environment | No |
+| Clerk publishable key | Public Next.js environment | Public by design, still environment-managed |
+| Clerk JWT issuer | Convex environment | Non-secret configuration |
+| Admin Clerk IDs | Convex environment | No |
+| n8n encryption key | Docker/n8n environment | No |
+| Convex-to-n8n HMAC secret | Convex and n8n credential/environment | No |
+| n8n-to-Convex HMAC secret | n8n credential/environment and Convex environment | No |
+| Optional email/Slack/Discord credentials | n8n credentials only | No |
+
+Exported n8n JSON may contain credential IDs or environment variable names, never credential values.
+
+## Known gaps
+
+- Real Clerk sign-in and hosted Convex behavior are not yet tested.
+- Public and protected resource functions beyond provisioning are later-phase work.
+- HMAC, replay receipts, idempotent write-backs, retries, and n8n workflows are not implemented yet.
+- A Content Security Policy compatible with Clerk, Convex, Next.js scripts, and font hosting still needs implementation and browser verification.
+- Application-level abuse throttling is not implemented. Production requires managed rate limiting and additional Convex write guards.
+- The external General Sans stylesheet needs a production self-hosting decision.

@@ -1,0 +1,25 @@
+name: lendloop
+
+services:
+  n8n:
+    image: n8nio/n8n:1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${N8N_PORT:-5678}:5678"
+    environment:
+      N8N_ENCRYPTION_KEY: "${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in .env.n8n}"
+      N8N_PORT: "5678"
+      N8N_PROTOCOL: "http"
+      WEBHOOK_URL: "${N8N_WEBHOOK_URL:-http://localhost:5678/}"
+      N8N_SECURE_COOKIE: "${N8N_SECURE_COOKIE:-false}"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      GENERIC_TIMEZONE: "${GENERIC_TIMEZONE:-UTC}"
+      TZ: "${TZ:-UTC}"
+      LENDLOOP_WEBHOOK_SECRET: "${LENDLOOP_WEBHOOK_SECRET:-}"
+      N8N_CONVEX_HMAC_SECRET: "${N8N_CONVEX_HMAC_SECRET:-}"
+      N8N_CONVEX_BASE_URL: "${N8N_CONVEX_BASE_URL:-http://host.docker.internal:3211}"
+    volumes:
+      - "./.data/n8n:/home/node/.n8n"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

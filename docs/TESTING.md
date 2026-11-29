@@ -1,0 +1,75 @@
+# Testing strategy and evidence
+
+## Strategy
+
+- **Vitest + React Testing Library:** public content and control behavior with Clerk mocked at the component boundary.
+- **Vitest + convex-test:** identity, provisioning, role, ownership, state-transition, and integration function behavior.
+- **Playwright:** production-build smoke checks at mobile and desktop viewports, horizontal overflow, security headers, and critical user journeys as they are implemented.
+- **axe-core:** automated WCAG 2 A/AA, 2.1 AA, and 2.2 AA checks. Automated checks do not replace keyboard and screen-reader review.
+- **Coverage:** 80% statement, branch, function, and line thresholds for `convex/` and `lib/`, excluding generated code and tests. UI behavior is additionally covered by component and browser tests.
+
+New business behavior uses a RED/GREEN cycle. Evidence below records actual results, not intended commands.
+
+## RED/GREEN evidence in Phase 1
+
+| Behavior | RED evidence | GREEN evidence |
+| --- | --- | --- |
+| Public LendLoop shell | `app/page.test.tsx`: 2 failures against the initial “Hello world” scaffold | Same component tests pass after implementation |
+| User provisioning and roles | `convex/users.test.ts`: 4 failures because provisioning exports were missing | Same 4 tests pass after implementation |
+| Baseline security headers | Playwright expected `DENY`, received `SAMEORIGIN` | Production response checks pass on both projects |
+| Clerk/Next integration | Production build failed on removed Clerk Core 3 `SignedOut`; browser diagnostics also exposed a middleware rewrite loop | Updated provider approach builds; all 6 browser checks pass |
+| Review: clean type generation | Clean-checkout simulation lacked generated `LayoutProps` declarations | `next typegen` runs before `tsc`; clean-artifact typecheck passes |
+| Review: signed-in provisioning | Direct backend tests did not prove the app invoked provisioning | 3 component tests prove signed-in triggering, single-flight behavior, and sanitized retry |
+| Review: Clerk loading controls | Loading state rendered active sign-in buttons | 3 control tests cover disabled loading, active signed-out, and signed-in states |
+
+The middleware was removed rather than kept with a test-only bypass. Authorization remains a Convex responsibility and will be tested per protected resource in Phases 2 and 3.
+
+## Current verification matrix
+
+| Area | Status | Evidence or limitation |
+| --- | --- | --- |
+| Public shell content and account controls | Tested with mocks | 2 page tests plus 3 loading/signed-out/signed-in control tests |
+| Signed-in provisioning trigger and retry | Tested with mocked Clerk/Convex boundaries | 3 provisioner tests; real services remain untested |
+| Anonymous/default/admin provisioning | Tested with convex-test | 4 backend tests |
+| Email not stored | Tested with convex-test | Explicit record-shape assertion |
+| Exact admin allowlist match | Tested with convex-test | Includes lookalike Clerk ID rejection |
+| Production build | Tested locally | Next.js production build passes |
+| Signed-out shell in Chromium | Tested with non-secret placeholders | Desktop and mobile Playwright |
+| Horizontal overflow | Tested at Playwright mobile/desktop viewports | Both pass |
+| Automated accessibility | Tested with axe-core | Both pass in this phase |
+| Baseline security headers | Tested against production server | Both pass, including HTTP 200 |
+| Convex schema deployment | Tested on anonymous local backend | Indexes deployed successfully on localhost |
+| Real Clerk sign-in/session | **Untested** | Requires real Clerk development credentials |
+| Hosted Convex deployment | **Untested** | Only anonymous local backend used |
+| Live catalog from Convex | **Not implemented** | Current catalog is an in-code example |
+| Listing CRUD and loan lifecycle | **Not implemented** | Phases 2 and 3 |
+| Full RBAC resource matrix | **Not implemented** | Only provisioning is currently covered |
+| n8n startup and workflows | **Not implemented** | Compose validation does not prove workflow behavior |
+| HMAC/retry/idempotency behavior | **Not implemented** | Phase 4 |
+| Production CSP | **Not implemented** | Documented security gap |
+
+## Final Phase 1 command results
+
+| Check | Result |
+| --- | --- |
+| `npm run lint` | Pass, no warnings after generated files were excluded |
+| `npm run typecheck` | Pass, including after deleting `.next` and `next-env.d.ts`; script runs `next typegen` first |
+| `npm test` | 4 test files, 14 tests passed |
+| `npm run test:coverage` | 95.23% statements/lines, 88% branches, 100% functions |
+| `npm run build` | Pass, Next.js 16.4.6 production build |
+| `npm run test:e2e` | 6 tests passed across mobile and desktop Chromium |
+| `npm audit --audit-level=high` | 0 vulnerabilities at verification time |
+| `docker compose config --quiet` | Pass with a validation-only encryption key |
+| Hallmark hero/full-page sweeps | 0 FAIL / 0 WARN; one recorded Phase 1 scope waiver for section count |
+| Independent design reviews | Hero and finish reviews both return `ship`, no findings |
+| Secret scan | No GitHub token patterns or `dangerouslySetInnerHTML` in project source |
+
+Vitest prints non-failing third-party circular-dependency warnings from the current test dependency graph. They are retained in the output rather than suppressed; no test is skipped or disabled.
+
+The anonymous local Convex deployment accepted the schema and indexes. Docker Compose was parsed but n8n was not started, and no workflow has run. No GitHub Actions job has run because no remote repository or push has been created.
+
+## Browser test environment
+
+Playwright builds and starts Next.js on isolated port 3107 and never reuses an existing server. The configured Clerk publishable and secret values are syntactically valid, explicitly non-secret placeholders; no real account is used. Tests cover unsigned shell behavior only and never click a live sign-in flow.
+
+Browser traces and failure screenshots are retained as local ignored artifacts. CI configuration uploads them only when a future CI job fails; no CI job has run in Phase 1. Before adding real authenticated journeys, review trace/video retention and redaction so session cookies, tokens, personal data, and authorization headers cannot be uploaded as artifacts.

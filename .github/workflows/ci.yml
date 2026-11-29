@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:coverage
+      - run: npm audit --audit-level=high
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+        env:
+          N8N_ENCRYPTION_KEY: ci-only-not-a-secret-0123456789abcdef
+      - name: Build
+        # Explicitly non-secret placeholders; CI never tests a live Clerk instance.
+        run: npm run build
+        env:
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_live_Y2xlcmsubG9jYWxob3N0JA==
+          CLERK_SECRET_KEY: sk_live_ci_only_not_a_live_credential
+          NEXT_PUBLIC_CONVEX_URL: http://127.0.0.1:3210
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
