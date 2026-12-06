@@ -28,6 +28,7 @@ describe("n8n HTTP boundary validation", () => {
     expect(parseOverdueBatchRequest("not-json", "overdue-batch-2099-04-05")).toBeNull();
     expect(parseOverdueBatchRequest("[]", "overdue-batch-2099-04-05")).toBeNull();
     expect(parseOverdueBatchRequest("{}", "other-event-2099-04-05")).toBeNull();
+    expect(parseOverdueBatchRequest("{}", "overdue-batch-2099-02-30")).toBeNull();
     expect(parseOverdueBatchRequest("x".repeat(4097), "overdue-batch-2099-04-05")).toBeNull();
   });
 
