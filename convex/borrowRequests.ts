@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { datesOverlap, requireAdmin, requireCurrentUser, validateDateRange } from "./lib/domain";
+import { queueAutomationEvent } from "./lib/automation";
 
 export const create = mutation({
   args: {
@@ -33,7 +34,7 @@ export const create = mutation({
     }
 
     const now = Date.now();
-    return ctx.db.insert("borrowRequests", {
+    const requestId = await ctx.db.insert("borrowRequests", {
       toolId: tool._id,
       borrowerId: borrower._id,
       lenderId: tool.ownerId,
@@ -43,6 +44,13 @@ export const create = mutation({
       createdAt: now,
       updatedAt: now,
     });
+    await queueAutomationEvent(ctx, {
+      eventKey: `${requestId}:request-created:${tool.ownerId}`,
+      eventType: "request-created",
+      loanId: requestId,
+      recipientId: tool.ownerId,
+    });
+    return requestId;
   },
 });
 
@@ -109,6 +117,12 @@ export const approve = mutation({
     }
 
     await ctx.db.patch(request._id, { status: "approved", updatedAt: Date.now() });
+    await queueAutomationEvent(ctx, {
+      eventKey: `${request._id}:request-approved:${request.borrowerId}`,
+      eventType: "request-approved",
+      loanId: request._id,
+      recipientId: request.borrowerId,
+    });
     return "approved" as const;
   },
 });
@@ -126,6 +140,12 @@ export const decline = mutation({
       throw new ConvexError("Only pending requests can be declined");
     }
     await ctx.db.patch(request._id, { status: "declined", updatedAt: Date.now() });
+    await queueAutomationEvent(ctx, {
+      eventKey: `${request._id}:request-declined:${request.borrowerId}`,
+      eventType: "request-declined",
+      loanId: request._id,
+      recipientId: request.borrowerId,
+    });
     return "declined" as const;
   },
 });
@@ -149,6 +169,15 @@ export const markReturned = mutation({
       returnedAt: now,
       updatedAt: now,
     });
+    for (const recipientId of new Set([request.borrowerId, request.lenderId])) {
+      if (recipientId === user._id) continue;
+      await queueAutomationEvent(ctx, {
+        eventKey: `${request._id}:loan-returned:${recipientId}`,
+        eventType: "loan-returned",
+        loanId: request._id,
+        recipientId,
+      });
+    }
     return "returned" as const;
   },
 });
