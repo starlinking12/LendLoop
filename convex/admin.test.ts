@@ -26,6 +26,23 @@ describe("admin-only operations", () => {
     expect(updated?.trustedLender).toBe(true);
   });
 
+  it("rejects a missing target user", async () => {
+    const t = convexTest(schema, modules);
+    await t.run((ctx) => ctx.db.insert("users", {
+      clerkId: "administrator", role: "admin", trustedLender: false, createdAt: 1, updatedAt: 1,
+    }));
+    const missingId = await t.run(async (ctx) => {
+      const id = await ctx.db.insert("users", {
+        clerkId: "temporary", role: "user", trustedLender: false, createdAt: 1, updatedAt: 1,
+      });
+      await ctx.db.delete(id);
+      return id;
+    });
+    await expect(t.withIdentity({ subject: "administrator" }).mutation(
+      api.admin.setTrustedLender, { userId: missingId, trusted: true },
+    )).rejects.toThrow("User not found");
+  });
+
   it("does not let an admin change their own role through the trusted-lender operation", async () => {
     const t = convexTest(schema, modules);
     const adminId = await t.run((ctx) => ctx.db.insert("users", {
