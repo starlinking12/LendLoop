@@ -10,7 +10,7 @@
 
 New business behavior uses a RED/GREEN cycle. Evidence below records actual results, not intended commands.
 
-## RED/GREEN evidence in Phase 1
+## RED/GREEN evidence
 
 | Behavior | RED evidence | GREEN evidence |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ New business behavior uses a RED/GREEN cycle. Evidence below records actual resu
 | Review: signed-in provisioning | Direct backend tests did not prove the app invoked provisioning | 3 component tests prove signed-in triggering, single-flight behavior, and sanitized retry |
 | Review: Clerk loading controls | Loading state rendered active sign-in buttons | 3 control tests cover disabled loading, active signed-out, and signed-in states |
 
-The middleware was removed rather than kept with a test-only bypass. Authorization remains a Convex responsibility and will be tested per protected resource in Phases 2 and 3.
+The middleware was removed rather than kept with a test-only bypass. Authorization remains a Convex responsibility and is now exercised by the Phase 2 backend suite.
 
 ## Current verification matrix
 
@@ -41,21 +41,21 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 | Convex schema deployment | Tested on anonymous local backend | Indexes deployed successfully on localhost |
 | Real Clerk sign-in/session | **Untested** | Requires real Clerk development credentials |
 | Hosted Convex deployment | **Untested** | Only anonymous local backend used |
-| Live catalog from Convex | **Not implemented** | Current catalog is an in-code example |
-| Listing CRUD and loan lifecycle | **Not implemented** | Phases 2 and 3 |
-| Full RBAC resource matrix | **Not implemented** | Only provisioning is currently covered |
+| Live catalog from Convex | Backend query implemented; UI pending | Public query returns only tool ID, name, and category; current page still uses example entries |
+| Listing CRUD and loan lifecycle | Backend implemented; UI pending | Owner-scoped CRUD, soft-delete guard, request creation, inclusive overlap checks, lender transitions, participant/admin return |
+| Resource-level RBAC | Backend tests implemented | Anonymous denial, owner-only mutations, lender-only approve/decline, participant/admin return, admin-only operations |
 | n8n startup and workflows | **Not implemented** | Compose validation does not prove workflow behavior |
 | HMAC/retry/idempotency behavior | **Not implemented** | Phase 4 |
 | Production CSP | **Not implemented** | Documented security gap |
 
-## Final Phase 1 command results
+## Baseline and current command results
 
 | Check | Result |
 | --- | --- |
 | `npm run lint` | Pass, no warnings after generated files were excluded |
 | `npm run typecheck` | Pass, including after deleting `.next` and `next-env.d.ts`; script runs `next typegen` first |
-| `npm test` | 4 test files, 15 tests passed |
-| `npm run test:coverage` | 95.23% statements/lines, 88% branches, 100% functions |
+| `npm test` | 7 test files, 34 tests passed on latest Phase 2 verification |
+| `npm run test:coverage` | Latest Phase 2 run passed configured 80% statement, branch, function, and line thresholds |
 | `npm run build` | Pass in GitHub Actions | Next.js production build completed with non-secret placeholders |
 | `npm run test:e2e` | 6 tests passed across mobile and desktop Chromium in GitHub Actions |
 | `npm audit --audit-level=high` | Pass in latest GitHub Actions run | Zero vulnerabilities after compatible `ws@8.23.0` and `minimatch@11.0.10` overrides; lockfile install and audit both pass |
@@ -66,7 +66,7 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 
 Vitest prints non-failing third-party circular-dependency warnings from the current test dependency graph. They are retained in the output rather than suppressed; no test is skipped or disabled.
 
-The anonymous local Convex deployment accepted the schema and indexes. Docker Compose configuration passed in CI, but n8n itself was not started and no workflow has run. Latest full GitHub Actions verification passed every step: clean install, lint, typecheck, coverage, high-severity npm audit, Docker Compose validation, production build, Chromium installation, and all six Playwright checks. The verified commit is `6d904a6b00618215683a08f7e7abed4ede7b0673`; see [the CI run](https://github.com/starlinking12/LendLoop/actions/runs/47655524494).
+The anonymous local Convex deployment accepted the schema and indexes. Docker Compose configuration passes in CI, but n8n itself has not been started and no workflow has run. Phase 2 Convex tests exercise the new backend functions with `convex-test`; the browser suite still exercises only the unsigned shell. The latest full CI run is [GitHub Actions run 47656862153](https://github.com/starlinking12/LendLoop/actions/runs/47656862153); confirm its final conclusion before treating this revision as fully green.
 
 ## Browser test environment
 
