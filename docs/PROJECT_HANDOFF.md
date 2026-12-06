@@ -48,8 +48,8 @@ Phase 1 foundation exists:
 
 Important gaps at handoff:
 - Public catalog still uses hardcoded example entries; no Convex-backed catalog.
-- No complete listing CRUD, borrowing lifecycle, availability conflict enforcement, or admin operations.
-- No resource-level RBAC coverage for these operations.
+- UI integration for listings, borrowing lifecycle, and admin operations remains outstanding.
+- Backend resource-level RBAC and lifecycle tests now cover ownership, lender-only transitions, participant returns, and admin-only operations.
 - No n8n workflow exports, HTTP integration endpoints, HMAC verification, retry/idempotency behavior, or activity UI.
 - Real Clerk sign-in and hosted Convex have not been verified.
 - Production CSP/deployment remain out of scope.
