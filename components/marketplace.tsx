@@ -143,9 +143,7 @@ export function Marketplace() {
     message: string,
   ) => runAction(() => action({ requestId }), message);
 
-  if (!isLoaded) return <p className="marketplace__loading" role="status">Loading your neighborhood shelf…</p>;
-
-  const signedIn = Boolean(isSignedIn);
+  const signedIn = Boolean(isLoaded && isSignedIn);
   const tabs: { id: Section; label: string; count?: number }[] = [
     { id: "browse", label: "Browse" },
     ...(signedIn ? [
