@@ -50,23 +50,23 @@ Working branch: `phase-2/convex-marketplace`
 - Admin-only minimal user directory and trusted-lender mutation.
 - Convex tests cover data minimization, ownership, authorization, state transitions, date overlap, and admin operations.
 
-### Phase 3 UI integration (current work)
+### Phase 3 UI integration (complete)
 - Replaced hardcoded example catalog with live Convex public query and category filter.
 - Added My Listings create/edit/remove flow.
 - Added date-based borrow request modal.
 - Added My Requests, Incoming Requests, lender approve/decline, and mark-returned controls.
 - Added admin views for listings, minimal member directory/trusted-lender status, and all loans.
 - Added responsive marketplace styling using existing Coral tokens.
-- Latest full CI run passed: [run 47658338750](https://github.com/starlinking12/LendLoop/actions/runs/47658338750), commit `80e36e41c4c365e806986bc9e9a42120621137ed`.
-- CI: 41 tests pass across 7 files; coverage is 95.00% statements, 86.99% branches, 96.15% functions, and 96.22% lines. All 6 Playwright checks pass. Browser automation still tests signed-out shell/responsive behavior only; real Clerk sign-in and authenticated end-to-end flows have not been verified.
+- Phase 3 plus Phase 4 latest full CI run passed: [run 47660970156](https://github.com/starlinking12/LendLoop/actions/runs/47660970156), commit `6a8c5cf4293eaa6c0d8863583f220774e6857957`.
+- CI: 63 tests pass across 10 files; coverage is 95.62% statements, 87.94% branches, 97.53% functions, and 97.26% lines. All 6 Playwright checks pass; npm audit reports zero vulnerabilities. Browser automation still tests signed-out shell/responsive behavior only; real Clerk sign-in and authenticated end-to-end flows have not been verified.
 
-### Phase 4 automation (implementation in progress)
+### Phase 4 automation (implemented and CI verified)
 - Added atomic lifecycle event enqueueing and scheduled Convex delivery actions for request-created, approved, declined, and returned transitions.
 - Added HMAC-SHA256 signing/verification in both directions, 32-character minimum secrets, five-minute timestamp window, raw-body validation, and per-attempt acknowledgement receipts.
 - Added bounded five-attempt retries, backoff, 10-second HTTP timeout, 30-second acknowledgement timeout, five-minute stale-processing recovery, sanitized event detail, and participant/admin activity query/UI.
 - Added signed daily overdue batch endpoint, per-loan/day idempotency keys, 30-day cached receipts, 100-loan daily batch cap, and delayed Convex push fallback.
 - Added daily expired-receipt cleanup cron and three inactive n8n workflow exports (lifecycle, overdue, sanitized error monitor).
-- Added workflow JSON validation script and CI step. Latest Phase 4 CI is still running; do not call the branch green until its full result passes.
+- Added workflow JSON validation script and CI step. Full CI passed, including all 63 unit tests, production build, six Playwright checks, Docker Compose validation, workflow export validation, and zero-vulnerability npm audit.
 - n8n has not been started; imports, activation, HMAC round trip, and real notifications remain unverified. Current notifier only logs mock events.
 
 ### Remaining release work
@@ -92,11 +92,11 @@ Scoped npm overrides pin patched transitive versions `ws@8.23.0` and `minimatch@
 
 ## Next work sequence
 
-1. Finish and debug Phase 4 CI, especially coverage, workflow JSON validation, build, and Playwright.
-2. Review the daily overdue batch cap and retry/ack edge cases; add pagination if scale requires it.
-3. Start local n8n only after local secrets and Convex variables are configured; import and activate the three workflows, then test a signed round trip.
-4. Verify real Clerk development sign-in and hosted Convex only after the environment is configured.
-5. Add a real notification provider only if explicitly approved; keep provider credentials in n8n credentials.
+1. Review the daily overdue batch cap (100) and add pagination before scaling beyond that volume.
+2. Start local n8n only after local secrets and Convex variables are configured; import and activate the three workflows, then test a signed round trip.
+3. Verify real Clerk development sign-in and hosted Convex only after the environment is configured.
+4. Replace the mock notifier with a real provider only if explicitly approved; keep provider credentials in n8n credentials and use provider idempotency keys.
+5. Complete production CSP, rate limiting, monitoring/alerting, and production secret management.
 6. Merge, deploy, or submit only after explicit approval.
 
 ## Working preferences
