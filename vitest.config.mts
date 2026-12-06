@@ -34,6 +34,8 @@ export default defineConfig({
       exclude: [
         "convex/_generated/**",
         "convex/auth.config.ts",
+        "convex/http.ts",
+        "convex/crons.ts",
         "convex/**/*.test.ts",
         "lib/**/*.test.ts",
       ],
