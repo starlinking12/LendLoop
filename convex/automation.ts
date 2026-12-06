@@ -45,6 +45,7 @@ export const getDeliveryPayload = internalQuery({
     const tool = await ctx.db.get(loan.toolId);
     return {
       eventId: event._id,
+      attempt: event.attempts,
       eventType: event.eventType,
       loanId: event.loanId,
       recipientId: event.recipientId,
@@ -132,6 +133,7 @@ export const retryIfUnacknowledged = internalMutation({
 export const acknowledge = internalMutation({
   args: {
     eventId: v.id("automationEvents"),
+    attempt: v.number(),
     outcome: v.union(v.literal("sent"), v.literal("failed")),
     detail: v.optional(v.string()),
     receiptEventId: v.string(),
@@ -155,7 +157,9 @@ export const acknowledge = internalMutation({
       expiresAt: now + RECEIPT_TTL_MS,
     });
 
-    if (event.status === "sent" || event.status === "failed") {
+    if (event.status === "sent" || event.status === "failed" ||
+        args.attempt !== event.attempts ||
+        (event.status !== "processing" && event.status !== "pending")) {
       return { accepted: true, duplicate: true };
     }
 
