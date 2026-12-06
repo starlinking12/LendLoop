@@ -193,8 +193,10 @@ export const claimOverdueBatch = internalMutation({
     today: v.string(),
   },
   handler: async (ctx, args) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(args.today) ||
-        new Date(`${args.today}T00:00:00.000Z`).toISOString().slice(0, 10) !== args.today) {
+    const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(args.today)
+      ? new Date(`${args.today}T00:00:00.000Z`)
+      : new Date(Number.NaN);
+    if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== args.today) {
       throw new ConvexError("Invalid batch date");
     }
     const prior = await ctx.db
@@ -230,6 +232,7 @@ export const claimOverdueBatch = internalMutation({
         recipientId: loan.borrowerId,
         dispatch: false,
       });
+      await ctx.scheduler.runAfter(60_000, internal.automation.deliverEvent, { eventId });
       const tool = await ctx.db.get(loan.toolId);
       items.push({
         eventId,
