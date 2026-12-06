@@ -52,9 +52,10 @@ export function Marketplace() {
   const [busy, setBusy] = useState(false);
 
   const viewer = useQuery(api.users.viewer, {});
-  const publicTools = useQuery(api.tools.listPublic, {
-    category: category === "all" ? undefined : category,
-  });
+  const publicTools = useQuery(
+    api.tools.listPublic,
+    category === "all" ? {} : { category },
+  );
   const myTools = useQuery(api.tools.listMine, isSignedIn ? {} : "skip");
   const myRequests = useQuery(api.borrowRequests.mine, isSignedIn ? {} : "skip");
   const incoming = useQuery(api.borrowRequests.incoming, isSignedIn ? {} : "skip");
