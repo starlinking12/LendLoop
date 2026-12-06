@@ -50,11 +50,15 @@ export const mine = query({
   args: {},
   handler: async (ctx) => {
     const user = await requireCurrentUser(ctx);
-    return ctx.db
+    const requests = await ctx.db
       .query("borrowRequests")
       .withIndex("by_borrower", (q) => q.eq("borrowerId", user._id))
       .order("desc")
       .collect();
+    return Promise.all(requests.map(async (request) => {
+      const tool = await ctx.db.get(request.toolId);
+      return { ...request, toolName: tool?.name ?? "Removed listing" };
+    }));
   },
 });
 
@@ -62,11 +66,15 @@ export const incoming = query({
   args: {},
   handler: async (ctx) => {
     const user = await requireCurrentUser(ctx);
-    return ctx.db
+    const requests = await ctx.db
       .query("borrowRequests")
       .withIndex("by_lender", (q) => q.eq("lenderId", user._id))
       .order("desc")
       .collect();
+    return Promise.all(requests.map(async (request) => {
+      const tool = await ctx.db.get(request.toolId);
+      return { ...request, toolName: tool?.name ?? "Removed listing" };
+    }));
   },
 });
 
@@ -149,6 +157,10 @@ export const allForAdmin = query({
   args: {},
   handler: async (ctx) => {
     await requireAdmin(ctx);
-    return ctx.db.query("borrowRequests").order("desc").collect();
+    const requests = await ctx.db.query("borrowRequests").order("desc").collect();
+    return Promise.all(requests.map(async (request) => {
+      const tool = await ctx.db.get(request.toolId);
+      return { ...request, toolName: tool?.name ?? "Removed listing" };
+    }));
   },
 });
