@@ -275,31 +275,65 @@ export const cleanupExpiredReceipts = internalMutation({
   },
 });
 
+export const requeueStaleDeliveries = internalMutation({
+  args: { now: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const staleBefore = (args.now ?? Date.now()) - 120_000;
+    const processing = await ctx.db
+      .query("automationEvents")
+      .withIndex("by_status", (q) => q.eq("status", "processing"))
+      .take(500);
+    let requeued = 0;
+    let failed = 0;
+    for (const event of processing) {
+      if (event.updatedAt >= staleBefore) continue;
+      if (event.attempts >= MAX_ATTEMPTS) {
+        await ctx.db.patch(event._id, {
+          status: "failed",
+          detail: "stale-delivery-retry-limit",
+          updatedAt: Date.now(),
+        });
+        failed += 1;
+        continue;
+      }
+      await ctx.db.patch(event._id, {
+        status: "pending",
+        detail: "stale-delivery-requeued",
+        updatedAt: Date.now(),
+      });
+      await ctx.scheduler.runAfter(0, internal.automation.deliverEvent, { eventId: event._id });
+      requeued += 1;
+    }
+    return { requeued, failed, scanned: processing.length, mayHaveMore: processing.length === 500 };
+  },
+});
+
 export const deliverEvent = internalAction({
   args: { eventId: v.id("automationEvents") },
   handler: async (ctx, args) => {
     const attempt = await ctx.runMutation(internal.automation.beginAttempt, args);
     if (!attempt) return;
-    const payload = await ctx.runQuery(internal.automation.getDeliveryPayload, args);
-    if (!payload) {
-      await ctx.runMutation(internal.automation.recordDeliveryFailure, {
-        eventId: args.eventId,
-        reason: "event-payload-unavailable",
-      });
-      return;
-    }
-
-    const webhookUrl = process.env.N8N_WEBHOOK_URL;
-    const secret = process.env.CONVEX_TO_N8N_HMAC_SECRET;
-    if (!webhookUrl || !secret) {
-      await ctx.runMutation(internal.automation.recordDeliveryFailure, {
-        eventId: args.eventId,
-        reason: "integration-not-configured",
-      });
-      return;
-    }
 
     try {
+      const payload = await ctx.runQuery(internal.automation.getDeliveryPayload, args);
+      if (!payload) {
+        await ctx.runMutation(internal.automation.recordDeliveryFailure, {
+          eventId: args.eventId,
+          reason: "event-payload-unavailable",
+        });
+        return;
+      }
+
+      const webhookUrl = process.env.N8N_WEBHOOK_URL;
+      const secret = process.env.CONVEX_TO_N8N_HMAC_SECRET;
+      if (!webhookUrl || !secret) {
+        await ctx.runMutation(internal.automation.recordDeliveryFailure, {
+          eventId: args.eventId,
+          reason: "integration-not-configured",
+        });
+        return;
+      }
+
       const body = JSON.stringify(payload);
       const timestamp = String(Math.floor(Date.now() / 1000));
       const signature = await signWebhook(secret, timestamp, String(payload.eventId), body);
@@ -312,6 +346,7 @@ export const deliverEvent = internalAction({
           "x-lendloop-signature": signature,
         },
         body,
+        signal: AbortSignal.timeout(10_000),
       });
       if (!response.ok) {
         await ctx.runMutation(internal.automation.recordDeliveryFailure, {
@@ -324,7 +359,7 @@ export const deliverEvent = internalAction({
     } catch {
       await ctx.runMutation(internal.automation.recordDeliveryFailure, {
         eventId: args.eventId,
-        reason: "webhook-network-error",
+        reason: "webhook-delivery-error",
       });
     }
   },
