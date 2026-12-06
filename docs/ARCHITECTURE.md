@@ -2,7 +2,7 @@
 
 ## Scope
 
-Phase 1 establishes the application shell, data model, authentication plumbing, and user provisioning. Catalog, lending, and n8n flows below are explicit later-phase designs unless marked implemented.
+Phase 1 established the application shell and authentication plumbing. Phase 2 now implements the Convex catalog, listing operations, borrow lifecycle, ownership enforcement, and admin trusted-lender control. UI integration and n8n automation remain later phases.
 
 ## System context
 
@@ -37,7 +37,7 @@ No email address is accepted into or stored in this table. `ensureCurrentUser` i
 
 ### `tools`
 
-Contains owner, name, category, condition, short description, soft-deletion timestamp, and audit timestamps. Indexes support owner and category queries. CRUD and public projections are Phase 2 work.
+Contains owner, name, category, condition, short description, soft-deletion timestamp, and audit timestamps. Indexes support owner and category queries. Implemented in Phase 2: safe public projection, owner-scoped listing reads and CRUD, soft deletion, and admin removal. Pending or approved requests prevent removal so loan history and active commitments remain consistent.
 
 ### `borrowRequests`
 
@@ -51,7 +51,7 @@ stateDiagram-v2
   approved --> returned: lender or authorized participant marks returned
 ```
 
-It stores immutable tool, borrower, and lender references, inclusive ISO date-only strings, status, and timestamps. Indexes support tool, borrower, lender, and overdue-status queries. Transition authorization and the single-active-request transaction are Phase 3 work.
+It stores immutable tool, borrower, and lender references, inclusive ISO date-only strings, status, and timestamps. Indexes support tool, borrower, lender, and overdue-status queries. Implemented in Phase 2: authenticated request creation, real ISO date validation, rejection of past ranges, inclusive overlap checks against pending/approved requests, lender-only approval/decline, participant/admin return, and admin-only all-loans query. Convex mutation transactions re-check conflicts at write time.
 
 ### `automationEvents`
 
@@ -67,11 +67,11 @@ Phase 2 introduces separate projections:
 
 | Query | Intended fields |
 | --- | --- |
-| Public available tools | Tool ID, name, category only |
-| Signed-in catalog | Tool details and derived availability, without private account data |
-| Own listings | Full editable records owned by the viewer |
-| Participating requests | Only requests where viewer is borrower or lender |
-| Admin loans | All loan records, admin only |
+| Public available tools | Implemented: tool ID, name, category only |
+| Signed-in catalog | UI integration pending; public projection remains minimal |
+| Own listings | Implemented: full active listing records owned by the viewer |
+| Participating requests | Implemented: borrower and lender indexes, queried separately |
+| Admin loans | Implemented: admin-only all-loans query |
 | Automation activity | Minimal status and timestamps for an authorized loan participant |
 
 Returning a complete Convex document and hiding fields in React is not an acceptable public-data boundary.
