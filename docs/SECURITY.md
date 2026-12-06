@@ -1,6 +1,6 @@
 # Security and data minimization
 
-## Implemented controls in Phase 1
+## Implemented controls
 
 - Clerk identities are required for user provisioning; anonymous mutations are rejected.
 - New users default to `user`. Initial admins require an exact Clerk subject match in the server-only `ADMIN_CLERK_IDS` variable.
@@ -17,12 +17,12 @@
 
 | Capability | Anonymous | User | Admin |
 | --- | --- | --- | --- |
-| Read public tool name/category | Planned Phase 2 | Planned Phase 2 | Planned Phase 2 |
-| Create listing | Deny | Own records only | Own records only |
-| Edit/delete listing | Deny | Own records, with active-loan guard | Any listing for admin removal |
-| Request tool | Deny | Others’ available tools only | Same user rules |
-| Approve/decline | Deny | Requests on own tools only | Explicit admin policy required before implementation |
-| Mark returned | Deny | Authorized loan participant only | Any loan |
+| Read public tool name/category | Allow | Allow | Allow |
+| Create listing | Deny | Allow | Allow |
+| Edit/delete listing | Deny | Own records; removal blocked by unresolved loans | Own records; admin removal of any listing, also blocked by unresolved loans |
+| Request tool | Deny | Others’ active listings, non-overlapping dates only | Same user rules |
+| Approve/decline | Deny | Lender for their own tools only | No admin bypass |
+| Mark returned | Deny | Borrower or lender participant | Any loan |
 | View all loans | Deny | Deny | Allow |
 | Set Trusted Lender | Deny | Deny | Allow |
 | Integration write-back | Deny | Deny | Signed n8n caller only |
@@ -74,7 +74,7 @@ Exported n8n JSON may contain credential IDs or environment variable names, neve
 ## Known gaps
 
 - Real Clerk sign-in and hosted Convex behavior are not yet tested.
-- Public and protected resource functions beyond provisioning are later-phase work.
+- Convex catalog, listing CRUD, borrow lifecycle, and admin trusted-lender functions are implemented and covered by Convex tests. The Next.js UI has not yet been connected to these functions.
 - HMAC, replay receipts, idempotent write-backs, retries, and n8n workflows are not implemented yet.
 - A Content Security Policy compatible with Clerk, Convex, Next.js scripts, and font hosting still needs implementation and browser verification.
 - Application-level abuse throttling is not implemented. Production requires managed rate limiting and additional Convex write guards.
