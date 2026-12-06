@@ -2,7 +2,11 @@ import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { verifyWebhook } from "./lib/webhookSecurity";
+import {
+  authenticateN8nRequest,
+  parseAcknowledgementRequest,
+  parseOverdueBatchRequest,
+} from "./lib/httpIntegration";
 
 const http = httpRouter();
 
@@ -13,12 +17,12 @@ function json(body: unknown, status = 200) {
   });
 }
 
-async function authenticateN8n(request: Request, rawBody: string) {
-  const secret = process.env.N8N_TO_CONVEX_HMAC_SECRET;
-  const timestamp = request.headers.get("x-lendloop-timestamp");
-  const eventId = request.headers.get("x-lendloop-event-id");
-  const signature = request.headers.get("x-lendloop-signature");
-  return verifyWebhook(secret ?? "", timestamp, eventId, signature, rawBody);
+async function isAuthenticated(request: Request, rawBody: string) {
+  return authenticateN8nRequest(
+    request.headers,
+    rawBody,
+    process.env.N8N_TO_CONVEX_HMAC_SECRET ?? "",
+  );
 }
 
 http.route({
@@ -27,13 +31,13 @@ http.route({
   handler: httpAction(async (ctx, request) => {
     const rawBody = await request.text();
     if (rawBody.length > 4_096) return json({ error: "Request too large" }, 413);
-    if (!(await authenticateN8n(request, rawBody))) return json({ error: "Unauthorized" }, 401);
+    if (!(await isAuthenticated(request, rawBody))) return json({ error: "Unauthorized" }, 401);
+    const batch = parseOverdueBatchRequest(rawBody, request.headers.get("x-lendloop-event-id"));
+    if (!batch) return json({ error: "Invalid batch request" }, 400);
 
-    const batchId = request.headers.get("x-lendloop-event-id");
-    if (!batchId?.startsWith("overdue-batch-")) return json({ error: "Invalid batch identifier" }, 400);
     try {
       const result = await ctx.runMutation(internal.automation.claimOverdueBatch, {
-        batchId,
+        batchId: batch.batchId,
         today: new Date().toISOString().slice(0, 10),
       });
       return json(result);
@@ -49,32 +53,18 @@ http.route({
   handler: httpAction(async (ctx, request) => {
     const rawBody = await request.text();
     if (rawBody.length > 4_096) return json({ error: "Request too large" }, 413);
-    if (!(await authenticateN8n(request, rawBody))) return json({ error: "Unauthorized" }, 401);
-
+    if (!(await isAuthenticated(request, rawBody))) return json({ error: "Unauthorized" }, 401);
     const headerEventId = request.headers.get("x-lendloop-event-id");
-    try {
-      const body = JSON.parse(rawBody) as {
-        eventId?: string;
-        attempt?: number;
-        outcome?: string;
-        detail?: string;
-      };
-      if (
-        !headerEventId ||
-        body.eventId !== headerEventId ||
-        !Number.isSafeInteger(body.attempt) || (body.attempt ?? -1) < 0 ||
-        !["sent", "failed"].includes(body.outcome ?? "") ||
-        (body.detail !== undefined && !/^[a-z0-9-]{1,80}$/.test(body.detail))
-      ) {
-        return json({ error: "Invalid acknowledgement" }, 400);
-      }
+    const acknowledgement = parseAcknowledgementRequest(rawBody, headerEventId);
+    if (!acknowledgement) return json({ error: "Invalid acknowledgement" }, 400);
 
+    try {
       const result = await ctx.runMutation(internal.automation.acknowledge, {
-        eventId: body.eventId as Id<"automationEvents">,
-        attempt: body.attempt!,
-        outcome: body.outcome as "sent" | "failed",
-        detail: body.detail,
-        receiptEventId: `${headerEventId}:${body.attempt}`,
+        eventId: acknowledgement.eventId as Id<"automationEvents">,
+        attempt: acknowledgement.attempt,
+        outcome: acknowledgement.outcome,
+        detail: acknowledgement.detail,
+        receiptEventId: `${acknowledgement.eventId}:${acknowledgement.attempt}`,
       });
       return json(result);
     } catch {
