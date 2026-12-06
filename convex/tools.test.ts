@@ -1,0 +1,96 @@
+import { convexTest } from "convex-test";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { api } from "./_generated/api";
+import schema from "./schema";
+
+const modules = import.meta.glob("./**/*.ts");
+
+afterEach(() => vi.unstubAllEnvs());
+
+async function createUser(t: ReturnType<typeof convexTest>, clerkId: string, role: "user" | "admin" = "user") {
+  const id = await t.run(async (ctx) =>
+    ctx.db.insert("users", {
+      clerkId,
+      role,
+      displayName: clerkId,
+      trustedLender: false,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }),
+  );
+  return id;
+}
+
+describe("public tool catalog and listing ownership", () => {
+  it("exposes only name and category for non-removed tools, including to anonymous visitors", async () => {
+    const t = convexTest(schema, modules);
+    const ownerId = await createUser(t, "owner");
+    await t.run(async (ctx) => {
+      await ctx.db.insert("tools", {
+        ownerId, name: "Cordless drill", category: "power-tools",
+        condition: "good", description: "Private notes", createdAt: 1, updatedAt: 1,
+      });
+      await ctx.db.insert("tools", {
+        ownerId, name: "Hidden drill", category: "power-tools",
+        condition: "new", description: "Removed", removedAt: 2, createdAt: 1, updatedAt: 2,
+      });
+    });
+
+    const publicTools = await t.query(api.tools.listPublic, {});
+    expect(publicTools).toEqual([
+      expect.objectContaining({ name: "Cordless drill", category: "power-tools" }),
+    ]);
+    expect(publicTools[0]).not.toHaveProperty("ownerId");
+    expect(publicTools[0]).not.toHaveProperty("description");
+    expect(publicTools[0]).not.toHaveProperty("condition");
+  });
+
+  it("filters the public catalog by a validated category", async () => {
+    const t = convexTest(schema, modules);
+    const ownerId = await createUser(t, "owner");
+    await t.run(async (ctx) => {
+      await ctx.db.insert("tools", { ownerId, name: "Drill", category: "power-tools", condition: "good", description: "", createdAt: 1, updatedAt: 1 });
+      await ctx.db.insert("tools", { ownerId, name: "Spade", category: "garden", condition: "good", description: "", createdAt: 1, updatedAt: 1 });
+    });
+    await expect(t.query(api.tools.listPublic, { category: "garden" })).resolves.toMatchObject([{ name: "Spade" }]);
+  });
+
+  it("requires authentication to create, edit, or delete listings", async () => {
+    const t = convexTest(schema, modules);
+    const args = { name: "Drill", category: "power-tools" as const, condition: "good" as const, description: "Useful" };
+    await expect(t.mutation(api.tools.create, args)).rejects.toThrow("Authentication required");
+    await expect(t.mutation(api.tools.update, { toolId: "tools:missing" as never, ...args })).rejects.toThrow("Authentication required");
+    await expect(t.mutation(api.tools.remove, { toolId: "tools:missing" as never })).rejects.toThrow("Authentication required");
+  });
+
+  it("prevents one user from editing or removing another user's listing", async () => {
+    const t = convexTest(schema, modules);
+    const ownerId = await createUser(t, "owner");
+    const toolId = await t.run((ctx) => ctx.db.insert("tools", {
+      ownerId, name: "Drill", category: "power-tools", condition: "good", description: "", createdAt: 1, updatedAt: 1,
+    }));
+    const intruder = t.withIdentity({ subject: "intruder" });
+    await createUser(t, "intruder");
+    await expect(intruder.mutation(api.tools.update, {
+      toolId, name: "Stolen", category: "power-tools", condition: "good", description: "",
+    })).rejects.toThrow("Not authorized");
+    await expect(intruder.mutation(api.tools.remove, { toolId })).rejects.toThrow("Not authorized");
+  });
+
+  it("allows only owners to edit and only admins to remove another user's listing", async () => {
+    const t = convexTest(schema, modules);
+    const ownerId = await createUser(t, "owner");
+    const toolId = await t.run((ctx) => ctx.db.insert("tools", {
+      ownerId, name: "Drill", category: "power-tools", condition: "good", description: "", createdAt: 1, updatedAt: 1,
+    }));
+    const owner = t.withIdentity({ subject: "owner" });
+    const adminId = await createUser(t, "admin", "admin");
+    const admin = t.withIdentity({ subject: "admin" });
+    await owner.mutation(api.tools.update, { toolId, name: "Updated drill", category: "power-tools", condition: "excellent", description: "Updated" });
+    await admin.mutation(api.tools.adminRemove, { toolId });
+    const result = await t.run((ctx) => ctx.db.get(toolId));
+    expect(result?.name).toBe("Updated drill");
+    expect(result?.removedAt).toBeTypeOf("number");
+    expect(adminId).toBeDefined();
+  });
+});
