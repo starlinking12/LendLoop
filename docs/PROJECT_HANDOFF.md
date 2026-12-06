@@ -60,10 +60,18 @@ Working branch: `phase-2/convex-marketplace`
 - Latest full CI run passed: [run 47658338750](https://github.com/starlinking12/LendLoop/actions/runs/47658338750), commit `80e36e41c4c365e806986bc9e9a42120621137ed`.
 - CI: 41 tests pass across 7 files; coverage is 95.00% statements, 86.99% branches, 96.15% functions, and 96.22% lines. All 6 Playwright checks pass. Browser automation still tests signed-out shell/responsive behavior only; real Clerk sign-in and authenticated end-to-end flows have not been verified.
 
-### Remaining Phase 4 and release work
-- No n8n workflow exports, HTTP integration endpoints, HMAC verification, retry/idempotency behavior, or automation activity UI yet.
+### Phase 4 automation (implementation in progress)
+- Added atomic lifecycle event enqueueing and scheduled Convex delivery actions for request-created, approved, declined, and returned transitions.
+- Added HMAC-SHA256 signing/verification in both directions, 32-character minimum secrets, five-minute timestamp window, raw-body validation, and per-attempt acknowledgement receipts.
+- Added bounded five-attempt retries, backoff, 30-second acknowledgement timeout, sanitized event detail, and participant/admin activity query/UI.
+- Added signed daily overdue batch endpoint, per-loan/day idempotency keys, 30-day cached receipts, 100-loan daily batch cap, and delayed Convex push fallback.
+- Added daily expired-receipt cleanup cron and three inactive n8n workflow exports (lifecycle, overdue, sanitized error monitor).
+- Added workflow JSON validation script and CI step. Latest Phase 4 CI is still running; do not call the branch green until its full result passes.
+- n8n has not been started; imports, activation, HMAC round trip, and real notifications remain unverified. Current notifier only logs mock events.
+
+### Remaining release work
 - Real Clerk sign-in and hosted Convex integration remain unverified.
-- Production CSP, rate limiting/abuse controls, and production deployment remain outstanding.
+- Production CSP, rate limiting/abuse controls, production credential management, and deployment remain outstanding.
 
 ## Clerk development configuration checked
 
@@ -84,11 +92,11 @@ Scoped npm overrides pin patched transitive versions `ws@8.23.0` and `minimatch@
 
 ## Next work sequence
 
-1. Finish and debug Phase 3 CI, including lint, typecheck, coverage, audit, production build, and Playwright.
-2. Add focused UI component tests for listing/request/admin interactions and expand Playwright where safe without real credentials.
-3. Review the complete UI for accessibility, mobile overflow, keyboard operation, and error/loading states.
-4. Implement Phase 4 n8n endpoints/workflows and signed, idempotent callbacks; test duplicate delivery, bad signatures, replay, retries, and failure visibility.
-5. Verify real Clerk development sign-in and hosted Convex only after the environment is configured.
+1. Finish and debug Phase 4 CI, especially coverage, workflow JSON validation, build, and Playwright.
+2. Review the daily overdue batch cap and retry/ack edge cases; add pagination if scale requires it.
+3. Start local n8n only after local secrets and Convex variables are configured; import and activate the three workflows, then test a signed round trip.
+4. Verify real Clerk development sign-in and hosted Convex only after the environment is configured.
+5. Add a real notification provider only if explicitly approved; keep provider credentials in n8n credentials.
 6. Merge, deploy, or submit only after explicit approval.
 
 ## Working preferences
