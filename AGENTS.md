@@ -19,7 +19,7 @@
 
 Use Node 22 and npm. Generated Convex types belong in `convex/_generated`; regenerate them after changing exported Convex functions.
 
-## Structure
+## Current phase status\n\nPhase 2 Convex backend modules are implemented on `phase-2/convex-marketplace`: `tools.ts`, `borrowRequests.ts`, `admin.ts`, and `lib/domain.ts`. Tests cover the public projection, ownership, listing lifecycle, date overlap, request transitions, and admin controls. The Next.js UI has not yet been connected to these APIs. Regenerate Convex API types with `npm run convex:codegen` against a configured deployment before publishing.\n\n## Structure
 
 - `app/`: App Router pages, global design tokens, and component tests.
 - `components/`: shared client providers and UI controls.
