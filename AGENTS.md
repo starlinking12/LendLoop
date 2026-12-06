@@ -19,7 +19,11 @@
 
 Use Node 22 and npm. Generated Convex types belong in `convex/_generated`; regenerate them after changing exported Convex functions.
 
-## Current phase status\n\nPhase 2 backend and Phase 3 UI integration are in progress on `phase-2/convex-marketplace`. The marketplace UI uses Convex queries and mutations for public browse/filter, personal listings, loan requests, incoming decisions, returns, and admin listing/member/loan controls. Real Clerk and hosted Convex sessions are not yet verified.\n\n## Structure
+## Current phase status
+
+Phase 2 backend and Phase 3 UI integration are in progress on `phase-2/convex-marketplace`. The marketplace UI uses Convex queries and mutations for public browse/filter, personal listings, loan requests, incoming decisions, returns, and admin listing/member/loan controls. Real Clerk and hosted Convex sessions are not yet verified.
+
+## Structure
 
 - `app/`: App Router pages, global design tokens, and component tests.
 - `components/`: shared client providers and UI controls.
