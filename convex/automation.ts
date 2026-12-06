@@ -260,6 +260,21 @@ export const claimOverdueBatch = internalMutation({
   },
 });
 
+export const cleanupExpiredReceipts = internalMutation({
+  args: { now: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const cutoff = args.now ?? Date.now();
+    const expired = await ctx.db
+      .query("integrationReceipts")
+      .withIndex("by_expires_at", (q) => q.lt("expiresAt", cutoff))
+      .take(500);
+    for (const receipt of expired) {
+      await ctx.db.delete(receipt._id);
+    }
+    return { deleted: expired.length, mayHaveMore: expired.length === 500 };
+  },
+});
+
 export const deliverEvent = internalAction({
   args: { eventId: v.id("automationEvents") },
   handler: async (ctx, args) => {
