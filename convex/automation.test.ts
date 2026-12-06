@@ -4,28 +4,33 @@ import { internal, api } from "./_generated/api";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
+let seedCounter = 0;
 
 async function seedOverdueLoan(t: ReturnType<typeof convexTest>, endDate: string, status: "approved" | "returned" = "approved") {
+  seedCounter += 1;
+  const lenderClerkId = `lender-${seedCounter}`;
+  const borrowerClerkId = `borrower-${seedCounter}`;
   const lenderId = await t.run((ctx) => ctx.db.insert("users", {
-    clerkId: "lender", role: "user", trustedLender: false, createdAt: 1, updatedAt: 1,
+    clerkId: lenderClerkId, role: "user", trustedLender: false, createdAt: 1, updatedAt: 1,
   }));
   const borrowerId = await t.run((ctx) => ctx.db.insert("users", {
-    clerkId: "borrower", role: "user", trustedLender: false, createdAt: 1, updatedAt: 1,
+    clerkId: borrowerClerkId, role: "user", trustedLender: false, createdAt: 1, updatedAt: 1,
   }));
   const toolId = await t.run((ctx) => ctx.db.insert("tools", {
     ownerId: lenderId, name: "Lawn mower", category: "garden", condition: "good",
     description: "", createdAt: 1, updatedAt: 1,
   }));
-  return t.run((ctx) => ctx.db.insert("borrowRequests", {
+  const loanId = await t.run((ctx) => ctx.db.insert("borrowRequests", {
     toolId, borrowerId, lenderId, startDate: "2099-01-01", endDate,
     status, createdAt: 1, updatedAt: 1,
   }));
+  return { loanId, borrowerClerkId };
 }
 
 describe("automation events and signed integration receipts", () => {
   it("creates one overdue reminder per loan and UTC day, and returns the same batch on replay", async () => {
     const t = convexTest(schema, modules);
-    const overdueId = await seedOverdueLoan(t, "2099-04-01");
+    const overdue = await seedOverdueLoan(t, "2099-04-01");
     await seedOverdueLoan(t, "2099-04-10");
     await seedOverdueLoan(t, "2099-04-01", "returned");
 
@@ -40,7 +45,7 @@ describe("automation events and signed integration receipts", () => {
 
     expect(first.duplicate).toBe(false);
     expect(first.items).toHaveLength(1);
-    expect(first.items[0]).toMatchObject({ loanId: overdueId, eventType: "overdue-reminder", endDate: "2099-04-01" });
+    expect(first.items[0]).toMatchObject({ loanId: overdue.loanId, eventType: "overdue-reminder", endDate: "2099-04-01" });
     expect(replay).toEqual({ duplicate: true, items: first.items });
     const events = await t.run((ctx) => ctx.db.query("automationEvents").collect());
     expect(events).toHaveLength(1);
@@ -48,7 +53,7 @@ describe("automation events and signed integration receipts", () => {
 
   it("records acknowledgements exactly once and transitions the event to sent", async () => {
     const t = convexTest(schema, modules);
-    const loanId = await seedOverdueLoan(t, "2099-04-01");
+    const { loanId } = await seedOverdueLoan(t, "2099-04-01");
     const eventId = await t.run(async (ctx) => {
       const recipient = await ctx.db.query("users").first();
       return ctx.db.insert("automationEvents", {
@@ -78,7 +83,7 @@ describe("automation events and signed integration receipts", () => {
     const t = convexTest(schema, modules);
     const loanId = await seedOverdueLoan(t, "2099-04-01");
     const recipientId = await t.run((ctx) =>
-      ctx.db.query("users").withIndex("by_clerk_id", (q) => q.eq("clerkId", "borrower")).unique(),
+      ctx.db.query("users").withIndex("by_clerk_id", (q) => q.eq("clerkId", "borrower-5")).unique(),
     );
     const eventId = await t.run((ctx) => ctx.db.insert("automationEvents", {
       eventKey: "retry-event", kind: "request-notification", eventType: "request-created",
@@ -94,7 +99,7 @@ describe("automation events and signed integration receipts", () => {
 
   it("exposes automation activity only to loan participants or admins", async () => {
     const t = convexTest(schema, modules);
-    const loanId = await seedOverdueLoan(t, "2099-04-01");
+    const { loanId, borrowerClerkId } = await seedOverdueLoan(t, "2099-04-01");
     await t.run(async (ctx) => {
       await ctx.db.insert("users", {
         clerkId: "stranger", role: "user", trustedLender: false, createdAt: 1, updatedAt: 1,
@@ -108,7 +113,7 @@ describe("automation events and signed integration receipts", () => {
     });
     await expect(t.withIdentity({ subject: "stranger" }).query(api.automation.forLoan, { loanId }))
       .rejects.toThrow("Not authorized");
-    await expect(t.withIdentity({ subject: "borrower" }).query(api.automation.forLoan, { loanId }))
+    await expect(t.withIdentity({ subject: borrowerClerkId }).query(api.automation.forLoan, { loanId }))
       .resolves.toMatchObject([{ eventType: "request-created", status: "sent" }]);
   });
 });
