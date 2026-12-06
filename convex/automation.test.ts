@@ -173,6 +173,51 @@ describe("automation events and signed integration receipts", () => {
     expect(acceptedStored).toMatchObject({ status: "processing", attempts: 1 });
   });
 
+  it("recovers stale in-flight deliveries and leaves recent attempts untouched", async () => {
+    const t = convexTest(schema, modules);
+    const stale = await seedEvent(t, "processing", 2);
+    const exhausted = await seedEvent(t, "processing", 5);
+    const recent = await seedEvent(t, "processing", 1);
+    await t.run((ctx) => ctx.db.patch(recent.eventId, { updatedAt: 150_000 }));
+    await expect(t.mutation(internal.automation.requeueStaleDeliveries, { now: 200_000 }))
+      .resolves.toMatchObject({ requeued: 1, failed: 1, scanned: 3, mayHaveMore: false });
+    const staleStored = await t.run((ctx) => ctx.db.get(stale.eventId));
+    const exhaustedStored = await t.run((ctx) => ctx.db.get(exhausted.eventId));
+    const recentStored = await t.run((ctx) => ctx.db.get(recent.eventId));
+    expect(staleStored?.status).toBe("pending");
+    expect(exhaustedStored).toMatchObject({ status: "failed", detail: "stale-delivery-retry-limit" });
+    expect(recentStored?.status).toBe("processing");
+  });
+
+  it("records unavailable event payloads and network exceptions without exposing details", async () => {
+    const t = convexTest(schema, modules);
+    const unavailable = await seedEvent(t);
+    await t.run((ctx) => ctx.db.delete(unavailable.loanId));
+    vi.stubEnv("N8N_WEBHOOK_URL", "http://localhost:5678/webhook/lendloop-event");
+    vi.stubEnv("CONVEX_TO_N8N_HMAC_SECRET", "test-only-secret-that-is-long-enough-for-hmac");
+    try {
+      await t.action(internal.automation.deliverEvent, { eventId: unavailable.eventId });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    const unavailableStored = await t.run((ctx) => ctx.db.get(unavailable.eventId));
+    expect(unavailableStored).toMatchObject({ status: "pending", detail: "event-payload-unavailable" });
+
+    const network = await seedEvent(t);
+    vi.stubEnv("N8N_WEBHOOK_URL", "http://localhost:5678/webhook/lendloop-event");
+    vi.stubEnv("CONVEX_TO_N8N_HMAC_SECRET", "test-only-secret-that-is-long-enough-for-hmac");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("private endpoint details"));
+    try {
+      await t.action(internal.automation.deliverEvent, { eventId: network.eventId });
+    } finally {
+      fetchSpy.mockRestore();
+      vi.unstubAllEnvs();
+    }
+    const networkStored = await t.run((ctx) => ctx.db.get(network.eventId));
+    expect(networkStored).toMatchObject({ status: "pending", detail: "webhook-delivery-error" });
+    expect(networkStored?.detail).not.toContain("private");
+  });
+
   it("creates one overdue reminder per loan and UTC day, and returns the same batch on replay", async () => {
     const t = convexTest(schema, modules);
     const overdue = await seedOverdueLoan(t, "2099-04-01");
