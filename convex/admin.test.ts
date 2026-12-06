@@ -26,6 +26,24 @@ describe("admin-only operations", () => {
     expect(updated?.trustedLender).toBe(true);
   });
 
+  it("exposes a minimal user directory only to admins", async () => {
+    const t = convexTest(schema, modules);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("users", {
+        clerkId: "neighbor", role: "user", displayName: "Neighbor", trustedLender: false, createdAt: 1, updatedAt: 1,
+      });
+      await ctx.db.insert("users", {
+        clerkId: "administrator", role: "admin", displayName: "Admin", trustedLender: false, createdAt: 1, updatedAt: 1,
+      });
+    });
+    await expect(t.query(api.admin.listUsers, {})).rejects.toThrow("Authentication required");
+    await expect(t.withIdentity({ subject: "neighbor" }).query(api.admin.listUsers, {})).rejects.toThrow("Admin");
+    const users = await t.withIdentity({ subject: "administrator" }).query(api.admin.listUsers, {});
+    expect(users).toHaveLength(2);
+    expect(users[0]).not.toHaveProperty("clerkId");
+    expect(users[0]).not.toHaveProperty("email");
+  });
+
   it("rejects a missing target user", async () => {
     const t = convexTest(schema, modules);
     await t.run((ctx) => ctx.db.insert("users", {
