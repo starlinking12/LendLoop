@@ -55,12 +55,14 @@ http.route({
     try {
       const body = JSON.parse(rawBody) as {
         eventId?: string;
+        attempt?: number;
         outcome?: string;
         detail?: string;
       };
       if (
         !headerEventId ||
         body.eventId !== headerEventId ||
+        !Number.isSafeInteger(body.attempt) || (body.attempt ?? -1) < 0 ||
         !["sent", "failed"].includes(body.outcome ?? "") ||
         (body.detail !== undefined && !/^[a-z0-9-]{1,80}$/.test(body.detail))
       ) {
@@ -69,9 +71,10 @@ http.route({
 
       const result = await ctx.runMutation(internal.automation.acknowledge, {
         eventId: body.eventId as Id<"automationEvents">,
+        attempt: body.attempt!,
         outcome: body.outcome as "sent" | "failed",
         detail: body.detail,
-        receiptEventId: headerEventId,
+        receiptEventId: `${headerEventId}:${body.attempt}`,
       });
       return json(result);
     } catch {
