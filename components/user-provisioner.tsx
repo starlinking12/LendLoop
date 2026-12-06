@@ -9,7 +9,7 @@ export function UserProvisioner() {
   const { isLoaded, isSignedIn, userId } = useAuth();
   const ensureCurrentUser = useMutation(api.users.ensureCurrentUser);
   const [attempt, setAttempt] = useState(0);
-  const [failed, setFailed] = useState(false);
+  const [failedFor, setFailedFor] = useState<string | null>(null);
   const provisionedFor = useRef<string | null>(null);
   const pending = useRef<{
     userId: string;
@@ -23,7 +23,6 @@ export function UserProvisioner() {
 
     if (!isSignedIn || !userId) {
       provisionedFor.current = null;
-      setFailed(false);
       return;
     }
 
@@ -44,12 +43,12 @@ export function UserProvisioner() {
       .then(() => {
         if (active) {
           provisionedFor.current = userId;
-          setFailed(false);
+          setFailedFor(null);
         }
       })
       .catch(() => {
         if (active) {
-          setFailed(true);
+          setFailedFor(userId);
         }
       })
       .finally(() => {
@@ -63,7 +62,7 @@ export function UserProvisioner() {
     };
   }, [attempt, ensureCurrentUser, isLoaded, isSignedIn, userId]);
 
-  if (!failed || !isSignedIn) {
+  if (!isSignedIn || !userId || failedFor !== userId) {
     return null;
   }
 
@@ -74,7 +73,7 @@ export function UserProvisioner() {
         type="button"
         className="account-error__retry"
         onClick={() => {
-          setFailed(false);
+          setFailedFor(null);
           setAttempt((current) => current + 1);
         }}
       >
