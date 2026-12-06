@@ -1,6 +1,20 @@
 import { ConvexError, v } from "convex/values";
-import { mutation } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import { requireAdmin } from "./lib/domain";
+
+export const listUsers = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    const users = await ctx.db.query("users").collect();
+    return users.map((user) => ({
+      userId: user._id,
+      displayName: user.displayName ?? "Neighbor",
+      role: user.role,
+      trustedLender: user.trustedLender,
+    }));
+  },
+});
 
 export const setTrustedLender = mutation({
   args: {
