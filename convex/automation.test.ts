@@ -64,8 +64,9 @@ describe("automation events and signed integration receipts", () => {
     });
     const args = {
       eventId,
+      attempt: 1,
       outcome: "sent" as const,
-      receiptEventId: String(eventId),
+      receiptEventId: `${eventId}:1`,
     };
     await expect(t.mutation(internal.automation.acknowledge, args)).resolves.toMatchObject({
       accepted: true, duplicate: false,
@@ -90,11 +91,18 @@ describe("automation events and signed integration receipts", () => {
       loanId, recipientId: recipientId!._id, status: "processing", attempts: 1, createdAt: 1, updatedAt: 1,
     }));
     await expect(t.mutation(internal.automation.acknowledge, {
-      eventId, outcome: "failed", detail: "mock-provider-error", receiptEventId: String(eventId),
+      eventId, attempt: 1, outcome: "failed", detail: "mock-provider-error", receiptEventId: `${eventId}:1`,
     })).resolves.toMatchObject({ accepted: true, duplicate: false });
     const stored = await t.run((ctx) => ctx.db.get(eventId));
     expect(stored?.status).toBe("pending");
     expect(stored?.detail).toBe("mock-provider-error");
+
+    await expect(t.mutation(internal.automation.beginAttempt, { eventId })).resolves.toMatchObject({ attempts: 2 });
+    await expect(t.mutation(internal.automation.acknowledge, {
+      eventId, attempt: 2, outcome: "sent", receiptEventId: `${eventId}:2`,
+    })).resolves.toMatchObject({ accepted: true, duplicate: false });
+    const delivered = await t.run((ctx) => ctx.db.get(eventId));
+    expect(delivered?.status).toBe("sent");
   });
 
   it("exposes automation activity only to loan participants or admins", async () => {
