@@ -20,6 +20,22 @@ async function seedTool(t: ReturnType<typeof convexTest>, ownerId: Awaited<Retur
 }
 
 describe("borrow request lifecycle and authorization", () => {
+  it("queues a lender notification in the same transaction as request creation and approval", async () => {
+    const t = convexTest(schema, modules);
+    const lenderId = await seedUser(t, "lender");
+    await seedUser(t, "borrower");
+    const toolId = await seedTool(t, lenderId);
+    const borrower = t.withIdentity({ subject: "borrower" });
+    const lender = t.withIdentity({ subject: "lender" });
+    const requestId = await borrower.mutation(api.borrowRequests.create, { toolId, ...range });
+    let events = await t.run((ctx) => ctx.db.query("automationEvents").collect());
+    expect(events).toMatchObject([{ eventKey: `${requestId}:request-created:${lenderId}`, eventType: "request-created", recipientId: lenderId, status: "pending" }]);
+
+    await lender.mutation(api.borrowRequests.approve, { requestId });
+    events = await t.run((ctx) => ctx.db.query("automationEvents").collect());
+    expect(events.map((event) => event.eventType).sort()).toEqual(["request-approved", "request-created"]);
+  });
+
   it("rejects anonymous requests and self-borrowing", async () => {
     const t = convexTest(schema, modules);
     const lenderId = await seedUser(t, "lender");
