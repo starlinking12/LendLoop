@@ -364,12 +364,19 @@ type LoanRecordProps = {
 
 function LoanRecord({ request, role, busy, onApprove, onDecline, onReturn }: LoanRecordProps) {
   const statusLabel = request.status.charAt(0).toUpperCase() + request.status.slice(1);
+  const activity = useQuery(api.automation.forLoan, { loanId: request._id });
+  const latestActivity = activity?.[0];
   return (
     <article className="record loan-record">
       <div className="record__copy">
         <h4>{request.toolName}</h4>
         <p>{request.startDate} <span aria-hidden="true">→</span> {request.endDate}</p>
         <span className={`status-pill status-pill--${request.status}`}>{statusLabel}</span>
+        <div className="loan-record__activity" aria-label="Notification activity">
+          {activity === undefined ? "Checking notification status…" : latestActivity
+            ? <span>Notifications: {latestActivity.eventType.replaceAll("-", " ")} · {latestActivity.status}{latestActivity.status === "failed" ? " — needs attention" : ""}</span>
+            : <span>No notifications yet</span>}
+        </div>
       </div>
       <div className="record__actions">
         {role === "lender" && request.status === "pending" && <>
