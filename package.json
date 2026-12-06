@@ -19,7 +19,8 @@
     "check": "npm run lint && npm run typecheck && npm run test && npm run build",
     "n8n:import:events": "docker compose --env-file .env.n8n exec n8n n8n import:workflow --input=/opt/lendloop/workflows/lendloop-event-notifier.json",
     "n8n:import:overdue": "docker compose --env-file .env.n8n exec n8n n8n import:workflow --input=/opt/lendloop/workflows/lendloop-overdue-reminders.json",
-    "n8n:import:errors": "docker compose --env-file .env.n8n exec n8n n8n import:workflow --input=/opt/lendloop/workflows/lendloop-error-monitor.json"
+    "n8n:import:errors": "docker compose --env-file .env.n8n exec n8n n8n import:workflow --input=/opt/lendloop/workflows/lendloop-error-monitor.json",
+    "n8n:validate-workflows": "node scripts/validate-n8n-workflows.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.10.10",
