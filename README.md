@@ -144,6 +144,7 @@ The checked-in workflows use a mock notifier: they log opaque event/loan/recipie
 | `npm run check` | Run lint, typecheck, unit tests, and build |
 | `npm run convex:codegen` | Regenerate Convex bindings for the configured deployment |
 | `npm run n8n:config` | Validate Docker Compose using `.env.n8n` |
+| `npm run n8n:validate-workflows` | Check workflow structure, raw-body HMAC verification, and secret hygiene |
 | `npm run n8n:up` | Start local n8n |
 | `npm run n8n:import:events` | Import the lifecycle notification workflow |
 | `npm run n8n:import:overdue` | Import the daily overdue reminder workflow |
