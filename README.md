@@ -124,6 +124,8 @@ Playwright uses explicitly non-secret placeholder Clerk values to test unsigned 
 
 ## Documentation
 
+- [Project handoff and current work state](docs/PROJECT_HANDOFF.md)
+
 - [Architecture and data flows](docs/ARCHITECTURE.md)
 - [Security, threat model, and data minimization](docs/SECURITY.md)
 - [Testing strategy and evidence](docs/TESTING.md)
