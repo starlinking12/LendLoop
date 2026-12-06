@@ -9,7 +9,11 @@
 - Response headers include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, a strict referrer policy, a restricted permissions policy, and `Cross-Origin-Opener-Policy: same-origin-allow-popups`.
 - `X-Powered-By` is disabled.
 - Real environment files, local backend state, n8n data, and test artifacts are ignored.
-- n8n binds to loopback only, uses a required encryption key, and disables diagnostics and personalization.
+- n8n binds to loopback only, uses a required encryption key, disables diagnostics and personalization, and mounts workflow exports read-only.
+- Convex lifecycle events are inserted and scheduled atomically; delivery uses HMAC-SHA256, a five-minute timestamp window, constant-time signature comparison, and separate secrets per direction.
+- n8n acknowledgements are authenticated and idempotent per event attempt. Delivery retries are capped at five, and overdue batch replays return a cached response.
+- Integration receipts expire after 30 days and are removed by a daily bounded cleanup mutation.
+- Loan participants and admins can read minimal notification status; arbitrary webhook bodies and credentials are not exposed in activity.
 - CI configuration requests read-only repository permissions and includes dependency auditing.
 - The lockfile pins patched transitive versions (`ws@8.23.0`, `minimatch@11.0.10`) through scoped npm overrides. The latest CI `npm audit --audit-level=high` reports zero vulnerabilities. This is a point-in-time result, not a continuing guarantee.
 
@@ -38,10 +42,10 @@ Every row that changes or returns protected data must be enforced in its Convex 
 | Client assigns itself admin or Trusted Lender | No client role mutation; exact server allowlist and admin-only mutation |
 | Public response leaks owner details | Dedicated Phase 2 projection returning ID, name, and category only |
 | Stolen integration secret | Separate secrets per direction/environment, no source or workflow exports, rotation procedure |
-| Webhook payload is modified | Raw-body HMAC SHA-256 with constant-time comparison in Phase 4 |
-| Signed request is replayed | Timestamp tolerance, stable event ID, expiring Convex receipt in Phase 4 |
-| Retry duplicates a notification or reminder | Transactional idempotency key check in Phase 4 |
-| Failed automation disappears | Bounded retries, visible execution failures, shared n8n error workflow in Phase 4 |
+| Webhook payload is modified | Implemented: raw-body HMAC SHA-256 and constant-time comparison |
+| Signed request is replayed | Implemented: five-minute timestamp tolerance and expiring Convex receipt |
+| Retry duplicates a notification or reminder | Implemented: stable event keys and per-attempt acknowledgement receipts; real providers must also honor the stable event ID as their idempotency key |
+| Failed automation disappears | Implemented: bounded retries, participant-visible status, and sanitized n8n error workflow |
 | Stored XSS through listing content | React text rendering, strict length/format validation, no `dangerouslySetInnerHTML` |
 | n8n editor is exposed | Loopback-only local binding; private HTTPS deployment and access control in production |
 | Secrets enter logs | Opaque IDs, sanitized errors, no request-body or credential logging |
@@ -50,8 +54,8 @@ Every row that changes or returns protected data must be enforced in its Convex 
 ## Data-minimization decisions
 
 - Store Clerk subject and an optional display name, not an email address.
-- Send only event ID, type, loan ID, and recipient ID to the mock notifier unless another field is demonstrably necessary.
-- Keep automation history as minimal status and timestamps, not full webhook payloads.
+- Send opaque event/loan/recipient IDs, event type, tool name, and date range to the mock notifier; never send email, Clerk IDs, addresses, or full user profiles.
+- Keep automation history as minimal status, attempt count, sanitized error code, and timestamps, not full webhook payloads.
 - Use date-only loan ranges rather than location, address, or precise pickup data.
 - Do not add tool photos, precise location, messaging, or analytics to the take-home scope.
 - Keep local n8n telemetry and personalization disabled.
@@ -75,7 +79,8 @@ Exported n8n JSON may contain credential IDs or environment variable names, neve
 
 - Real Clerk sign-in and hosted Convex behavior are not yet tested.
 - Convex catalog, listing CRUD, borrow lifecycle, admin inventory, and trusted-lender functions are implemented and covered by Convex tests. The Next.js UI now connects these flows; real Clerk/hosted Convex verification remains outstanding.
-- HMAC, replay receipts, idempotent write-backs, retries, and n8n workflows are not implemented yet.
+- HMAC, replay receipts, idempotent acknowledgements, bounded retries, workflow exports, and participant activity are implemented; live n8n import/activation and end-to-end callback verification remain untested.
+- The local n8n Compose setup permits Code nodes to read environment variables so workflow code can access HMAC secrets. This assumes one trusted administrator and loopback-only access; it is not an acceptable multi-tenant production configuration. Production must use a reviewed credential-access design.
 - A Content Security Policy compatible with Clerk, Convex, Next.js scripts, and font hosting still needs implementation and browser verification.
 - Application-level abuse throttling is not implemented. Production requires managed rate limiting and additional Convex write guards.
 - The external General Sans stylesheet needs a production self-hosting decision.
