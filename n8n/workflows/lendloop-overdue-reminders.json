@@ -26,7 +26,7 @@
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const crypto = require('crypto');\nconst body = '{}';\nconst eventId = 'overdue-batch-' + new Date().toISOString().slice(0, 10);\nconst timestamp = String(Math.floor(Date.now() / 1000));\nconst secret = $env.N8N_CONVEX_HMAC_SECRET;\nif (!secret) throw new Error('convex-hmac-secret-not-configured');\nconst signature = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + eventId + '.' + body).digest('hex');\nreturn [{ json: { body, eventId, timestamp, signature } }];"
+        "jsCode": "const crypto = require('crypto');\nconst body = '{}';\nconst eventId = 'overdue-batch-' + new Date().toISOString().slice(0, 10);\nconst timestamp = String(Math.floor(Date.now() / 1000));\nconst secret = $env.N8N_CONVEX_HMAC_SECRET;\nif (!secret || secret.length < 32) throw new Error('convex-hmac-secret-not-configured');\nconst signature = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + eventId + '.' + body).digest('hex');\nreturn [{ json: { body, eventId, timestamp, signature } }];"
       },
       "id": "b6b8e1d0-2002-4b01-9001-000000000002",
       "name": "Sign overdue batch request",
@@ -77,12 +77,15 @@
       "position": [
         720,
         300
-      ]
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const crypto = require('crypto');\nconst result = $input.first().json;\nconst secret = $env.N8N_CONVEX_HMAC_SECRET;\nif (!secret) throw new Error('convex-ack-secret-not-configured');\nconst items = Array.isArray(result.items) ? result.items : [];\nreturn items.map((event) => {\n  console.log('LendLoop mock overdue reminder', JSON.stringify({\n    eventId: event.eventId, loanId: event.loanId, recipientId: event.recipientId,\n    toolName: event.toolName, endDate: event.endDate\n  }));\n  const ackBody = JSON.stringify({ eventId: event.eventId, attempt: event.attempt ?? 0, outcome: 'sent' });\n  const timestamp = String(Math.floor(Date.now() / 1000));\n  const signature = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + event.eventId + '.' + ackBody).digest('hex');\n  return { json: { eventId: event.eventId, timestamp, signature, ackBody } };\n});"
+        "jsCode": "const crypto = require('crypto');\nconst result = $input.first().json;\nconst secret = $env.N8N_CONVEX_HMAC_SECRET;\nif (!secret || secret.length < 32) throw new Error('convex-ack-secret-not-configured');\nconst items = Array.isArray(result.items) ? result.items : [];\nreturn items.map((event) => {\n  console.log('LendLoop mock overdue reminder', JSON.stringify({\n    eventId: event.eventId, loanId: event.loanId, recipientId: event.recipientId,\n    toolName: event.toolName, endDate: event.endDate\n  }));\n  const ackBody = JSON.stringify({ eventId: event.eventId, attempt: event.attempt ?? 0, outcome: 'sent' });\n  const timestamp = String(Math.floor(Date.now() / 1000));\n  const signature = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + event.eventId + '.' + ackBody).digest('hex');\n  return { json: { eventId: event.eventId, timestamp, signature, ackBody } };\n});"
       },
       "id": "b6b8e1d0-2004-4b01-9001-000000000004",
       "name": "Log reminders and sign acknowledgements",
@@ -133,7 +136,10 @@
       "position": [
         1200,
         300
-      ]
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     }
   ],
   "connections": {
