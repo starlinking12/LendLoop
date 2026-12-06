@@ -32,7 +32,7 @@ async function seedEvent(
   status: "pending" | "processing" | "sent" | "failed" = "pending",
   attempts = 0,
 ) {
-  const { loanId, borrowerId } = await seedOverdueLoan(t, "2099-04-01");
+  const { loanId, borrowerClerkId, borrowerId } = await seedOverdueLoan(t, "2099-04-01");
   const eventId = await t.run((ctx) => ctx.db.insert("automationEvents", {
     eventKey: `event:${borrowerClerkId}:${status}:${attempts}`,
     kind: "request-notification",
