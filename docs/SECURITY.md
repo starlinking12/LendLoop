@@ -11,7 +11,7 @@
 - Real environment files, local backend state, n8n data, and test artifacts are ignored.
 - n8n binds to loopback only, uses a required encryption key, and disables diagnostics and personalization.
 - CI configuration requests read-only repository permissions and includes dependency auditing.
-- Dependencies currently report no npm audit vulnerabilities. This is a point-in-time result, not a continuing guarantee.
+- The lockfile pins patched transitive versions (`ws@8.23.0`, `minimatch@11.0.10`) through scoped npm overrides. The latest CI `npm audit --audit-level=high` reports zero vulnerabilities. This is a point-in-time result, not a continuing guarantee.
 
 ## Authorization matrix for implementation
 
