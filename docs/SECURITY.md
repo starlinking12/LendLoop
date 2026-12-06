@@ -74,7 +74,7 @@ Exported n8n JSON may contain credential IDs or environment variable names, neve
 ## Known gaps
 
 - Real Clerk sign-in and hosted Convex behavior are not yet tested.
-- Convex catalog, listing CRUD, borrow lifecycle, and admin trusted-lender functions are implemented and covered by Convex tests. The Next.js UI has not yet been connected to these functions.
+- Convex catalog, listing CRUD, borrow lifecycle, admin inventory, and trusted-lender functions are implemented and covered by Convex tests. The Next.js UI now connects these flows; real Clerk/hosted Convex verification remains outstanding.
 - HMAC, replay receipts, idempotent write-backs, retries, and n8n workflows are not implemented yet.
 - A Content Security Policy compatible with Clerk, Convex, Next.js scripts, and font hosting still needs implementation and browser verification.
 - Application-level abuse throttling is not implemented. Production requires managed rate limiting and additional Convex write guards.
