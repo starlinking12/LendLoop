@@ -6,35 +6,44 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../convex/_generated/api";
 
 export function UserProvisioner() {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, userId } = useAuth();
   const ensureCurrentUser = useMutation(api.users.ensureCurrentUser);
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
-  const provisioned = useRef(false);
-  const inFlight = useRef(false);
+  const provisionedFor = useRef<string | null>(null);
+  const pending = useRef<{
+    userId: string;
+    promise: Promise<unknown>;
+  } | null>(null);
 
   useEffect(() => {
     if (!isLoaded) {
       return;
     }
 
-    if (!isSignedIn) {
-      provisioned.current = false;
-      inFlight.current = false;
+    if (!isSignedIn || !userId) {
+      provisionedFor.current = null;
+      setFailed(false);
       return;
     }
 
-    if (provisioned.current || inFlight.current) {
+    if (provisionedFor.current === userId) {
       return;
     }
 
     let active = true;
-    inFlight.current = true;
+    let request =
+      pending.current?.userId === userId ? pending.current.promise : null;
 
-    ensureCurrentUser({})
+    if (!request) {
+      request = ensureCurrentUser({});
+      pending.current = { userId, promise: request };
+    }
+
+    request
       .then(() => {
         if (active) {
-          provisioned.current = true;
+          provisionedFor.current = userId;
           setFailed(false);
         }
       })
@@ -44,13 +53,15 @@ export function UserProvisioner() {
         }
       })
       .finally(() => {
-        inFlight.current = false;
+        if (pending.current?.promise === request) {
+          pending.current = null;
+        }
       });
 
     return () => {
       active = false;
     };
-  }, [attempt, ensureCurrentUser, isLoaded, isSignedIn]);
+  }, [attempt, ensureCurrentUser, isLoaded, isSignedIn, userId]);
 
   if (!failed || !isSignedIn) {
     return null;
