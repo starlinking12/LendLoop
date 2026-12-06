@@ -33,7 +33,7 @@ export async function signWebhook(
   eventId: string,
   rawBody: string,
 ): Promise<string> {
-  if (!secret) throw new Error("Webhook signing secret is not configured");
+  if (secret.length < 32) throw new Error("Webhook signing secret must be at least 32 characters");
   const key = await crypto.subtle.importKey(
     "raw",
     encoder.encode(secret),
@@ -57,7 +57,7 @@ export async function verifyWebhook(
   rawBody: string,
   nowSeconds = Math.floor(Date.now() / 1000),
 ): Promise<boolean> {
-  if (!secret || !timestamp || !eventId || !signature) return false;
+  if (!secret || secret.length < 32 || !timestamp || !eventId || !signature) return false;
   if (!/^\d{10}$/.test(timestamp) || !/^[A-Za-z0-9:_-]{8,128}$/.test(eventId)) return false;
   const timestampSeconds = Number(timestamp);
   if (!Number.isSafeInteger(timestampSeconds) ||
