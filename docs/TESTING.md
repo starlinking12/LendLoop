@@ -54,8 +54,8 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 | --- | --- |
 | `npm run lint` | Pass, no warnings after generated files were excluded |
 | `npm run typecheck` | Pass, including after deleting `.next` and `next-env.d.ts`; script runs `next typegen` first |
-| `npm test` | 7 test files, 34 tests passed on latest Phase 2 verification |
-| `npm run test:coverage` | Latest Phase 2 run passed configured 80% statement, branch, function, and line thresholds |
+| `npm test` | 7 test files, 39 tests passed on latest Phase 2 verification |
+| `npm run test:coverage` | 94.58% statements, 89.56% branches, 95.65% functions, and 95.91% lines |
 | `npm run build` | Pass in GitHub Actions | Next.js production build completed with non-secret placeholders |
 | `npm run test:e2e` | 6 tests passed across mobile and desktop Chromium in GitHub Actions |
 | `npm audit --audit-level=high` | Pass in latest GitHub Actions run | Zero vulnerabilities after compatible `ws@8.23.0` and `minimatch@11.0.10` overrides; lockfile install and audit both pass |
