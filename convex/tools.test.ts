@@ -82,6 +82,33 @@ describe("public tool catalog and listing ownership", () => {
     await expect(intruder.mutation(api.tools.remove, { toolId })).rejects.toThrow("Not authorized");
   });
 
+  it("returns only the current user's active listings", async () => {
+    const t = convexTest(schema, modules);
+    const ownerId = await createUser(t, "owner");
+    const otherId = await createUser(t, "other");
+    await t.run(async (ctx) => {
+      await ctx.db.insert("tools", { ownerId, name: "Mine", category: "garden", condition: "good", description: "", createdAt: 1, updatedAt: 1 });
+      await ctx.db.insert("tools", { ownerId: otherId, name: "Not mine", category: "garden", condition: "good", description: "", createdAt: 1, updatedAt: 1 });
+    });
+    await expect(t.withIdentity({ subject: "owner" }).query(api.tools.listMine, {}))
+      .resolves.toMatchObject([{ name: "Mine" }]);
+  });
+
+  it("blocks listing removal while a request is pending or a loan is approved", async () => {
+    const t = convexTest(schema, modules);
+    const ownerId = await createUser(t, "owner");
+    const borrowerId = await createUser(t, "borrower");
+    const toolId = await t.run((ctx) => ctx.db.insert("tools", {
+      ownerId, name: "Drill", category: "power-tools", condition: "good", description: "", createdAt: 1, updatedAt: 1,
+    }));
+    await t.run((ctx) => ctx.db.insert("borrowRequests", {
+      toolId, borrowerId, lenderId: ownerId, startDate: "2099-01-01", endDate: "2099-01-02",
+      status: "pending", createdAt: 1, updatedAt: 1,
+    }));
+    await expect(t.withIdentity({ subject: "owner" }).mutation(api.tools.remove, { toolId }))
+      .rejects.toThrow("Resolve pending or approved");
+  });
+
   it("allows only owners to edit and only admins to remove another user's listing", async () => {
     const t = convexTest(schema, modules);
     const ownerId = await createUser(t, "owner");
