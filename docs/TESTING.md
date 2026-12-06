@@ -29,11 +29,11 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 | Area | Status | Evidence or limitation |
 | --- | --- | --- |
 | Public shell content and account controls | Tested with mocks | 2 page tests plus 3 loading/signed-out/signed-in control tests |
-| Signed-in provisioning trigger and retry | Tested with mocked Clerk/Convex boundaries | 3 provisioner tests; real services remain untested |
-| Anonymous/default/admin provisioning | Tested with convex-test | 4 backend tests |
+| Signed-in provisioning trigger and retry | Tested with mocked Clerk/Convex boundaries | 4 provisioner tests; real services remain untested |
+| Anonymous/default/admin provisioning | Tested with convex-test | 6 backend tests |
 | Email not stored | Tested with convex-test | Explicit record-shape assertion |
 | Exact admin allowlist match | Tested with convex-test | Includes lookalike Clerk ID rejection |
-| Production build | **Not fully verified** | Android ARM64 Turbopack unavailable; webpack compile/typecheck passed but prerender failed because required Convex environment configuration was absent |
+| Production build | **Passed in GitHub Actions** | Next.js production build completed with non-secret Clerk/Convex placeholders; real hosted services remain untested |
 | Signed-out shell in Chromium | Tested with non-secret placeholders | Desktop and mobile Playwright |
 | Horizontal overflow | Tested at Playwright mobile/desktop viewports | Both pass |
 | Automated accessibility | Tested with axe-core | Both pass in this phase |
@@ -54,11 +54,11 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 | --- | --- |
 | `npm run lint` | Pass, no warnings after generated files were excluded |
 | `npm run typecheck` | Pass, including after deleting `.next` and `next-env.d.ts`; script runs `next typegen` first |
-| `npm test` | 4 test files, 14 tests passed |
+| `npm test` | 4 test files, 15 tests passed |
 | `npm run test:coverage` | 95.23% statements/lines, 88% branches, 100% functions |
-| `npm run build` | **Not verified in the available environment** | Android ARM64 Turbopack unavailable; webpack fallback did not complete prerendering because `NEXT_PUBLIC_CONVEX_URL` was absent |
-| `npm run test:e2e` | 6 tests passed across mobile and desktop Chromium |
-| `npm audit --audit-level=high` | **Failing at latest rerun** | Four findings reported locally (one low, three high); includes minimatch 11.0.9 and ws 8.21.0. Fix compatible dependency paths before restoring this gate |
+| `npm run build` | Pass in GitHub Actions | Next.js production build completed with non-secret placeholders |
+| `npm run test:e2e` | 6 tests passed across mobile and desktop Chromium in GitHub Actions |
+| `npm audit --audit-level=high` | Pass in latest GitHub Actions run | Zero vulnerabilities after compatible `ws@8.23.0` and `minimatch@11.0.10` overrides; lockfile install and audit both pass |
 | `docker compose config --quiet` | Pass with a validation-only encryption key |
 | Hallmark hero/full-page sweeps | 0 FAIL / 0 WARN; one recorded Phase 1 scope waiver for section count |
 | Independent design reviews | Hero and finish reviews both return `ship`, no findings |
@@ -66,10 +66,10 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 
 Vitest prints non-failing third-party circular-dependency warnings from the current test dependency graph. They are retained in the output rather than suppressed; no test is skipped or disabled.
 
-The anonymous local Convex deployment accepted the schema and indexes. Docker Compose was parsed but n8n was not started, and no workflow has run. A GitHub Actions run exists for the connected repository. The rerun of the `verify` job failed at the high-severity npm audit step; lint, typecheck, and the 14 unit tests passed before that gate. Docker validation, production build, and Playwright did not run in that failed job. See the repository's Actions history for the run details.
+The anonymous local Convex deployment accepted the schema and indexes. Docker Compose configuration passed in CI, but n8n itself was not started and no workflow has run. Latest full GitHub Actions verification passed every step: clean install, lint, typecheck, coverage, high-severity npm audit, Docker Compose validation, production build, Chromium installation, and all six Playwright checks. The verified commit is `6d904a6b00618215683a08f7e7abed4ede7b0673`; see [the CI run](https://github.com/starlinking12/LendLoop/actions/runs/47655524494).
 
 ## Browser test environment
 
 Playwright builds and starts Next.js on isolated port 3107 and never reuses an existing server. The configured Clerk publishable and secret values are syntactically valid, explicitly non-secret placeholders; no real account is used. Tests cover unsigned shell behavior only and never click a live sign-in flow.
 
-Browser traces and failure screenshots are retained as local ignored artifacts. CI configuration uploads them only when a future CI job fails; no CI job has run in Phase 1. Before adding real authenticated journeys, review trace/video retention and redaction so session cookies, tokens, personal data, and authorization headers cannot be uploaded as artifacts.
+Browser traces and failure screenshots are retained as local ignored artifacts. CI uploads browser artifacts on failure when result files exist. The current browser suite exercises the unsigned shell only; real Clerk sessions and authenticated journeys are not covered. Before adding real authenticated journeys, review trace/video retention and redaction so session cookies, tokens, personal data, and authorization headers cannot be uploaded as artifacts.
