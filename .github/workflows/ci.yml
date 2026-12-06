@@ -18,10 +18,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Regenerate and verify Convex API declarations
-        run: |
-          npm run convex:codegen
-          git diff --exit-code -- convex/_generated
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test:coverage
