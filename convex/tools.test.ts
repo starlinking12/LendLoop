@@ -57,10 +57,15 @@ describe("public tool catalog and listing ownership", () => {
 
   it("requires authentication to create, edit, or delete listings", async () => {
     const t = convexTest(schema, modules);
+    const ownerId = await createUser(t, "owner");
+    const toolId = await t.run((ctx) => ctx.db.insert("tools", {
+      ownerId, name: "Drill", category: "power-tools", condition: "good",
+      description: "Useful", createdAt: 1, updatedAt: 1,
+    }));
     const args = { name: "Drill", category: "power-tools" as const, condition: "good" as const, description: "Useful" };
     await expect(t.mutation(api.tools.create, args)).rejects.toThrow("Authentication required");
-    await expect(t.mutation(api.tools.update, { toolId: "tools:missing" as never, ...args })).rejects.toThrow("Authentication required");
-    await expect(t.mutation(api.tools.remove, { toolId: "tools:missing" as never })).rejects.toThrow("Authentication required");
+    await expect(t.mutation(api.tools.update, { toolId, ...args })).rejects.toThrow("Authentication required");
+    await expect(t.mutation(api.tools.remove, { toolId })).rejects.toThrow("Authentication required");
   });
 
   it("prevents one user from editing or removing another user's listing", async () => {
