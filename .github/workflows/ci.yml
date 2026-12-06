@@ -22,6 +22,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:coverage
       - run: npm audit --audit-level=high
+      - name: Validate n8n workflow exports
+        run: npm run n8n:validate-workflows
       - name: Validate Docker Compose
         run: docker compose config --quiet
         env:
