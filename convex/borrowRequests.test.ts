@@ -75,6 +75,83 @@ describe("borrow request lifecycle and authorization", () => {
     await expect(lender.mutation(api.borrowRequests.markReturned, { requestId })).rejects.toThrow("approved");
   });
 
+  it("allows adjacent date ranges and rejects removed tools", async () => {
+    const t = convexTest(schema, modules);
+    const lenderId = await seedUser(t, "lender");
+    await seedUser(t, "borrower-a");
+    await seedUser(t, "borrower-b");
+    const toolId = await seedTool(t, lenderId);
+    await t.withIdentity({ subject: "borrower-a" }).mutation(api.borrowRequests.create, {
+      toolId, startDate: "2099-04-10", endDate: "2099-04-12",
+    });
+    await expect(t.withIdentity({ subject: "borrower-b" }).mutation(api.borrowRequests.create, {
+      toolId, startDate: "2099-04-13", endDate: "2099-04-14",
+    })).resolves.toBeDefined();
+
+    const removedToolId = await t.run((ctx) => ctx.db.insert("tools", {
+      ownerId: lenderId, name: "Removed", category: "garden", condition: "good",
+      description: "", removedAt: 2, createdAt: 1, updatedAt: 2,
+    }));
+    await expect(t.withIdentity({ subject: "borrower-a" }).mutation(api.borrowRequests.create, {
+      toolId: removedToolId, ...range,
+    })).rejects.toThrow("not available");
+  });
+
+  it("allows the lender to decline and prevents a second transition", async () => {
+    const t = convexTest(schema, modules);
+    const lenderId = await seedUser(t, "lender");
+    await seedUser(t, "borrower");
+    const toolId = await seedTool(t, lenderId);
+    const borrower = t.withIdentity({ subject: "borrower" });
+    const lender = t.withIdentity({ subject: "lender" });
+    const requestId = await borrower.mutation(api.borrowRequests.create, { toolId, ...range });
+    await expect(lender.mutation(api.borrowRequests.decline, { requestId })).resolves.toBe("declined");
+    await expect(lender.mutation(api.borrowRequests.approve, { requestId })).rejects.toThrow("pending");
+  });
+
+  it("allows an admin to mark a participant's approved loan returned", async () => {
+    const t = convexTest(schema, modules);
+    const lenderId = await seedUser(t, "lender");
+    await seedUser(t, "borrower");
+    await seedUser(t, "administrator", "admin");
+    const toolId = await seedTool(t, lenderId);
+    const requestId = await t.withIdentity({ subject: "borrower" }).mutation(api.borrowRequests.create, { toolId, ...range });
+    await t.withIdentity({ subject: "lender" }).mutation(api.borrowRequests.approve, { requestId });
+    await expect(t.withIdentity({ subject: "administrator" }).mutation(
+      api.borrowRequests.markReturned, { requestId },
+    )).resolves.toBe("returned");
+  });
+
+  it("rejects missing requests and prevents approval when an approved overlap exists", async () => {
+    const t = convexTest(schema, modules);
+    const lenderId = await seedUser(t, "lender");
+    const borrowerId = await seedUser(t, "borrower");
+    const toolId = await seedTool(t, lenderId);
+    const missingId = await t.run(async (ctx) => {
+      const id = await ctx.db.insert("borrowRequests", {
+        toolId, borrowerId, lenderId, startDate: range.startDate, endDate: range.endDate,
+        status: "pending", createdAt: 1, updatedAt: 1,
+      });
+      await ctx.db.delete(id);
+      return id;
+    });
+    await expect(t.withIdentity({ subject: "lender" }).mutation(
+      api.borrowRequests.approve, { requestId: missingId },
+    )).rejects.toThrow("Request not found");
+
+    const pendingId = await t.run((ctx) => ctx.db.insert("borrowRequests", {
+      toolId, borrowerId, lenderId, startDate: range.startDate, endDate: range.endDate,
+      status: "pending", createdAt: 1, updatedAt: 1,
+    }));
+    await t.run((ctx) => ctx.db.insert("borrowRequests", {
+      toolId, borrowerId, lenderId, startDate: range.startDate, endDate: range.endDate,
+      status: "approved", createdAt: 1, updatedAt: 1,
+    }));
+    await expect(t.withIdentity({ subject: "lender" }).mutation(
+      api.borrowRequests.approve, { requestId: pendingId },
+    )).rejects.toThrow("already overlaps");
+  });
+
   it("restricts incoming, outgoing, and admin loan queries", async () => {
     const t = convexTest(schema, modules);
     const lenderId = await seedUser(t, "lender");
