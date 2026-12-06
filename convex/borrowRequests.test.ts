@@ -97,6 +97,49 @@ describe("borrow request lifecycle and authorization", () => {
     })).rejects.toThrow("not available");
   });
 
+  it("rejects requests for deleted tools and unauthorized decline or return actions", async () => {
+    const t = convexTest(schema, modules);
+    const lenderId = await seedUser(t, "lender");
+    const borrowerId = await seedUser(t, "borrower");
+    await seedUser(t, "stranger");
+    const toolId = await seedTool(t, lenderId);
+    const removedToolId = await t.run((ctx) => ctx.db.insert("tools", {
+      ownerId: lenderId, name: "Retired", category: "garden", condition: "good",
+      description: "", removedAt: 2, createdAt: 1, updatedAt: 2,
+    }));
+    const borrower = t.withIdentity({ subject: "borrower" });
+    const stranger = t.withIdentity({ subject: "stranger" });
+    const lender = t.withIdentity({ subject: "lender" });
+    await expect(borrower.mutation(api.borrowRequests.create, { toolId: removedToolId, ...range }))
+      .rejects.toThrow("not available");
+
+    const requestId = await borrower.mutation(api.borrowRequests.create, { toolId, ...range });
+    await expect(stranger.mutation(api.borrowRequests.decline, { requestId }))
+      .rejects.toThrow("Not authorized");
+    await lender.mutation(api.borrowRequests.approve, { requestId });
+    await expect(stranger.mutation(api.borrowRequests.markReturned, { requestId }))
+      .rejects.toThrow("Not authorized");
+    expect(borrowerId).toBeDefined();
+  });
+
+  it("does not approve a request for a removed tool", async () => {
+    const t = convexTest(schema, modules);
+    const lenderId = await seedUser(t, "lender");
+    const borrowerId = await seedUser(t, "borrower");
+    const toolId = await seedTool(t, lenderId);
+    const requestId = await t.run(async (ctx) => {
+      const id = await ctx.db.insert("borrowRequests", {
+        toolId, borrowerId, lenderId, startDate: range.startDate, endDate: range.endDate,
+        status: "pending", createdAt: 1, updatedAt: 1,
+      });
+      await ctx.db.patch(toolId, { removedAt: 2 });
+      return id;
+    });
+    await expect(t.withIdentity({ subject: "lender" }).mutation(
+      api.borrowRequests.approve, { requestId },
+    )).rejects.toThrow("no longer available");
+  });
+
   it("allows the lender to decline and prevents a second transition", async () => {
     const t = convexTest(schema, modules);
     const lenderId = await seedUser(t, "lender");
