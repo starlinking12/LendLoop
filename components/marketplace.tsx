@@ -58,10 +58,10 @@ export function Marketplace() {
   const myTools = useQuery(api.tools.listMine, isSignedIn ? {} : "skip");
   const myRequests = useQuery(api.borrowRequests.mine, isSignedIn ? {} : "skip");
   const incoming = useQuery(api.borrowRequests.incoming, isSignedIn ? {} : "skip");
-  const adminLoans = useQuery(
-    api.borrowRequests.allForAdmin,
-    isSignedIn && viewer?.role === "admin" ? {} : "skip",
-  );
+  const isAdmin = isSignedIn && viewer?.role === "admin";
+  const adminLoans = useQuery(api.borrowRequests.allForAdmin, isAdmin ? {} : "skip");
+  const adminUsers = useQuery(api.admin.listUsers, isAdmin ? {} : "skip");
+  const adminTools = useQuery(api.tools.listAllForAdmin, isAdmin ? {} : "skip");
 
   const createTool = useMutation(api.tools.create);
   const updateTool = useMutation(api.tools.update);
@@ -70,6 +70,8 @@ export function Marketplace() {
   const approveRequest = useMutation(api.borrowRequests.approve);
   const declineRequest = useMutation(api.borrowRequests.decline);
   const markReturned = useMutation(api.borrowRequests.markReturned);
+  const setTrustedLender = useMutation(api.admin.setTrustedLender);
+  const adminRemoveTool = useMutation(api.tools.adminRemove);
 
   const counts = useMemo(() => ({
     listings: myTools?.length ?? 0,
@@ -282,11 +284,35 @@ export function Marketplace() {
       )}
 
       {section === "admin" && viewer?.role === "admin" && (
-        <div className="panel panel--wide">
-          <div className="panel__heading"><p className="eyebrow">ADMINISTRATION</p><h3>All loans</h3></div>
-          {adminLoans === undefined ? <Loading /> : adminLoans.length === 0 ? <Empty title="No loan activity yet." detail="All requests will be visible here for authorized admins." /> : (
-            <div className="record-list">{adminLoans.map((request) => <LoanRecord key={request._id} request={request} role="admin" busy={busy} onReturn={() => performLoanAction(markReturned, request._id, "Loan marked as returned.")} />)}</div>
-          )}
+        <div className="admin-grid">
+          <div className="panel">
+            <div className="panel__heading"><p className="eyebrow">MEMBERS</p><h3>Trusted lenders</h3></div>
+            {adminUsers === undefined ? <Loading /> : adminUsers.length === 0 ? <Empty title="No members yet." detail="Registered neighbors will appear here." /> : (
+              <div className="record-list">{adminUsers.map((member) => (
+                <article className="record" key={member.userId}>
+                  <div className="record__copy"><h4>{member.displayName}</h4><p>{member.role === "admin" ? "Administrator" : "Community member"}</p><span>{member.trustedLender ? "Trusted lender" : "Not yet trusted"}</span></div>
+                  {member.role !== "admin" && <button className="text-action" type="button" disabled={busy} onClick={() => void runAction(() => setTrustedLender({ userId: member.userId, trusted: !member.trustedLender }), member.trustedLender ? "Trusted status removed." : "Neighbor marked as a trusted lender.")}>{member.trustedLender ? "Remove trust" : "Mark trusted"}</button>}
+                </article>
+              ))}</div>
+            )}
+          </div>
+          <div className="panel">
+            <div className="panel__heading"><p className="eyebrow">PUBLIC SHELF</p><h3>Manage listings</h3></div>
+            {adminTools === undefined ? <Loading /> : adminTools.filter((tool) => tool.removedAt === undefined).length === 0 ? <Empty title="No active listings." detail="New community listings will appear here." /> : (
+              <div className="record-list">{adminTools.filter((tool) => tool.removedAt === undefined).map((tool) => (
+                <article className="record" key={tool._id}>
+                  <div className="record__copy"><h4>{tool.name}</h4><p>{categoryName(tool.category)} · {conditionName(tool.condition)}</p></div>
+                  <button className="text-action text-action--danger" type="button" disabled={busy} onClick={() => { if (window.confirm("Remove this listing from the public shelf? Pending or approved loans must be resolved first.")) void runAction(() => adminRemoveTool({ toolId: tool._id }), "Listing removed from the public shelf."); }}>Remove</button>
+                </article>
+              ))}</div>
+            )}
+          </div>
+          <div className="panel panel--wide admin-grid__loans">
+            <div className="panel__heading"><p className="eyebrow">PLATFORM ACTIVITY</p><h3>All loans</h3></div>
+            {adminLoans === undefined ? <Loading /> : adminLoans.length === 0 ? <Empty title="No loan activity yet." detail="All requests will be visible here for authorized admins." /> : (
+              <div className="record-list">{adminLoans.map((request) => <LoanRecord key={request._id} request={{ ...request, toolName: "Loan record" }} role="admin" busy={busy} onReturn={() => performLoanAction(markReturned, request._id, "Loan marked as returned.")} />)}</div>
+            )}
+          </div>
         </div>
       )}
 
