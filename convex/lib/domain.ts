@@ -39,6 +39,10 @@ export function validateDateRange(startDate: string, endDate: string) {
   if (endDate < startDate) {
     throw new ConvexError("End date must be on or after the start date");
   }
+  const today = new Date().toISOString().slice(0, 10);
+  if (startDate < today) {
+    throw new ConvexError("Start date cannot be in the past");
+  }
 }
 
 export function datesOverlap(
