@@ -4,7 +4,7 @@
 
 - LendLoop is a fictional neighborhood tool-lending take-home app.
 - The approved stack is Next.js App Router, TypeScript, Clerk, Convex, and n8n.
-- Work is phase-gated. Phase 1 is the foundation; do not implement later-phase features without user approval.
+- Work is phase-gated. Do not implement a later phase without explicit user approval.
 - Do not create a GitHub remote, commit, push, deploy, open a tunnel, or submit the assignment without explicit permission.
 
 ## Commands
@@ -19,7 +19,7 @@
 
 Use Node 22 and npm. Generated Convex types belong in `convex/_generated`; regenerate them after changing exported Convex functions.
 
-## Current phase status\n\nPhase 2 Convex backend modules are implemented on `phase-2/convex-marketplace`: `tools.ts`, `borrowRequests.ts`, `admin.ts`, and `lib/domain.ts`. Tests cover the public projection, ownership, listing lifecycle, date overlap, request transitions, and admin controls. The Next.js UI has not yet been connected to these APIs. Regenerate Convex API types with `npm run convex:codegen` against a configured deployment before publishing.\n\n## Structure
+## Current phase status\n\nPhase 2 backend and Phase 3 UI integration are in progress on `phase-2/convex-marketplace`. The marketplace UI uses Convex queries and mutations for public browse/filter, personal listings, loan requests, incoming decisions, returns, and admin listing/member/loan controls. Real Clerk and hosted Convex sessions are not yet verified.\n\n## Structure
 
 - `app/`: App Router pages, global design tokens, and component tests.
 - `components/`: shared client providers and UI controls.
