@@ -23,7 +23,7 @@
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const crypto = require('crypto');\nconst input = $input.first().json;\nconst headers = input.headers ?? {};\nconst rawBodyBase64 = input.binary?.data?.data;\nif (typeof rawBodyBase64 !== 'string') throw new Error('raw-body-required');\nconst rawBody = Buffer.from(rawBodyBase64, 'base64').toString('utf8');\nconst eventId = headers['x-lendloop-event-id'];\nconst timestamp = headers['x-lendloop-timestamp'];\nconst supplied = headers['x-lendloop-signature'];\nif (typeof eventId !== 'string' || typeof timestamp !== 'string' || !/^\\\\d{10}$/.test(timestamp) || typeof supplied !== 'string') throw new Error('signature-headers-missing');\nif (Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp)) > 300) throw new Error('stale-webhook');\nconst secret = $env.LENDLOOP_WEBHOOK_SECRET;\nif (!secret) throw new Error('webhook-secret-not-configured');\nconst expected = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + eventId + '.' + rawBody).digest('hex');\nconst left = Buffer.from(expected);\nconst right = Buffer.from(supplied);\nif (left.length !== right.length || !crypto.timingSafeEqual(left, right)) throw new Error('invalid-webhook-signature');\nconst event = JSON.parse(rawBody);\nif (String(event.eventId) !== eventId || !event.loanId || !event.recipientId || !event.eventType) throw new Error('invalid-event-payload');\nreturn [{ json: { eventId, eventType: event.eventType, loanId: event.loanId, recipientId: event.recipientId, toolName: event.toolName, startDate: event.startDate, endDate: event.endDate } }];"
+        "jsCode": "const crypto = require('crypto');\nconst input = $input.first().json;\nconst headers = input.headers ?? {};\nconst rawBodyBase64 = input.binary?.data?.data;\nif (typeof rawBodyBase64 !== 'string') throw new Error('raw-body-required');\nconst rawBody = Buffer.from(rawBodyBase64, 'base64').toString('utf8');\nconst eventId = headers['x-lendloop-event-id'];\nconst timestamp = headers['x-lendloop-timestamp'];\nconst supplied = headers['x-lendloop-signature'];\nif (typeof eventId !== 'string' || typeof timestamp !== 'string' || !/^\\\\d{10}$/.test(timestamp) || typeof supplied !== 'string') throw new Error('signature-headers-missing');\nif (Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp)) > 300) throw new Error('stale-webhook');\nconst secret = $env.LENDLOOP_WEBHOOK_SECRET;\nif (!secret || secret.length < 32) throw new Error('webhook-secret-not-configured');\nconst expected = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + eventId + '.' + rawBody).digest('hex');\nconst left = Buffer.from(expected);\nconst right = Buffer.from(supplied);\nif (left.length !== right.length || !crypto.timingSafeEqual(left, right)) throw new Error('invalid-webhook-signature');\nconst event = JSON.parse(rawBody);\nif (String(event.eventId) !== eventId || !event.loanId || !event.recipientId || !event.eventType) throw new Error('invalid-event-payload');\nreturn [{ json: { eventId, eventType: event.eventType, loanId: event.loanId, recipientId: event.recipientId, toolName: event.toolName, startDate: event.startDate, endDate: event.endDate } }];"
       },
       "id": "a6b8e1d0-1002-4b01-9001-000000000002",
       "name": "Verify HMAC and timestamp",
@@ -37,7 +37,7 @@
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const event = $input.first().json;\nconsole.log('LendLoop mock notification', JSON.stringify({\n  eventId: event.eventId,\n  eventType: event.eventType,\n  loanId: event.loanId,\n  recipientId: event.recipientId,\n  toolName: event.toolName\n}));\nconst crypto = require('crypto');\nconst ackBody = JSON.stringify({ eventId: event.eventId, attempt: event.attempt, outcome: 'sent' });\nconst timestamp = String(Math.floor(Date.now() / 1000));\nconst secret = $env.N8N_CONVEX_HMAC_SECRET;\nif (!secret) throw new Error('convex-ack-secret-not-configured');\nconst signature = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + event.eventId + '.' + ackBody).digest('hex');\nreturn [{ json: { eventId: event.eventId, timestamp, signature, ackBody } }];"
+        "jsCode": "const event = $input.first().json;\nconsole.log('LendLoop mock notification', JSON.stringify({\n  eventId: event.eventId,\n  eventType: event.eventType,\n  loanId: event.loanId,\n  recipientId: event.recipientId,\n  toolName: event.toolName\n}));\nconst crypto = require('crypto');\nconst ackBody = JSON.stringify({ eventId: event.eventId, attempt: event.attempt, outcome: 'sent' });\nconst timestamp = String(Math.floor(Date.now() / 1000));\nconst secret = $env.N8N_CONVEX_HMAC_SECRET;\nif (!secret || secret.length < 32) throw new Error('convex-ack-secret-not-configured');\nconst signature = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + event.eventId + '.' + ackBody).digest('hex');\nreturn [{ json: { eventId: event.eventId, timestamp, signature, ackBody } }];"
       },
       "id": "a6b8e1d0-1003-4b01-9001-000000000003",
       "name": "Log mock notification and sign acknowledgement",
@@ -88,7 +88,10 @@
       "position": [
         960,
         300
-      ]
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
