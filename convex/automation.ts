@@ -1,9 +1,9 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalAction, internalMutation, internalQuery, query } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
 import { requireCurrentUser } from "./lib/domain";
 import { queueAutomationEvent } from "./lib/automation";
+import { signWebhook } from "./lib/webhookSecurity";
 
 const MAX_ATTEMPTS = 5;
 const RETRY_DELAYS_MS = [1_000, 5_000, 30_000, 120_000] as const;
@@ -280,7 +280,6 @@ export const deliverEvent = internalAction({
     try {
       const body = JSON.stringify(payload);
       const timestamp = String(Math.floor(Date.now() / 1000));
-      const { signWebhook } = await import("./lib/webhookSecurity");
       const signature = await signWebhook(secret, timestamp, String(payload.eventId), body);
       const response = await fetch(webhookUrl, {
         method: "POST",
