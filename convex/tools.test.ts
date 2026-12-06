@@ -55,6 +55,22 @@ describe("public tool catalog and listing ownership", () => {
     await expect(t.query(api.tools.listPublic, { category: "garden" })).resolves.toMatchObject([{ name: "Spade" }]);
   });
 
+  it("restricts the full tool inventory to admins", async () => {
+    const t = convexTest(schema, modules);
+    const ownerId = await createUser(t, "owner");
+    await t.run((ctx) => ctx.db.insert("tools", {
+      ownerId, name: "Drill", category: "power-tools", condition: "good",
+      description: "Private details", createdAt: 1, updatedAt: 1,
+    }));
+    await expect(t.query(api.tools.listAllForAdmin, {})).rejects.toThrow("Authentication required");
+    await createUser(t, "neighbor");
+    await expect(t.withIdentity({ subject: "neighbor" }).query(api.tools.listAllForAdmin, {}))
+      .rejects.toThrow("Admin");
+    await createUser(t, "administrator", "admin");
+    await expect(t.withIdentity({ subject: "administrator" }).query(api.tools.listAllForAdmin, {}))
+      .resolves.toMatchObject([{ name: "Drill", description: "Private details" }]);
+  });
+
   it("requires authentication to create, edit, or delete listings", async () => {
     const t = convexTest(schema, modules);
     const ownerId = await createUser(t, "owner");
