@@ -250,3 +250,10 @@
   .admin-grid { grid-template-columns: minmax(0, 1fr); }
   .admin-grid__loans { grid-column: auto; }
 }
+
+.loan-record__activity {
+  margin-top: var(--space-xs);
+  color: var(--color-muted, var(--ink-soft));
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
