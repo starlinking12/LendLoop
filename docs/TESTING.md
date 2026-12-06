@@ -41,9 +41,9 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 | Convex schema deployment | Tested on anonymous local backend | Indexes deployed successfully on localhost |
 | Real Clerk sign-in/session | **Untested** | Requires real Clerk development credentials |
 | Hosted Convex deployment | **Untested** | Only anonymous local backend used |
-| Live catalog from Convex | Backend query implemented; UI pending | Public query returns only tool ID, name, and category; current page still uses example entries |
-| Listing CRUD and loan lifecycle | Backend implemented; UI pending | Owner-scoped CRUD, soft-delete guard, request creation, inclusive overlap checks, lender transitions, participant/admin return |
-| Resource-level RBAC | Backend tests implemented | Anonymous denial, owner-only mutations, lender-only approve/decline, participant/admin return, admin-only operations |
+| Live catalog from Convex | Implemented; CI verification pending | Public query returns only tool ID, name, and category; marketplace UI renders query results and category filtering |
+| Listing CRUD and loan lifecycle | Backend and UI implemented; CI verification pending | Owner-scoped CRUD, soft-delete guard, request creation, inclusive overlap checks, lender transitions, participant/admin return |
+| Resource-level RBAC | Backend tests implemented | Anonymous denial, owner-only mutations, lender-only approve/decline, participant/admin return, admin-only inventory and member directory |
 | n8n startup and workflows | **Not implemented** | Compose validation does not prove workflow behavior |
 | HMAC/retry/idempotency behavior | **Not implemented** | Phase 4 |
 | Production CSP | **Not implemented** | Documented security gap |
@@ -66,7 +66,7 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 
 Vitest prints non-failing third-party circular-dependency warnings from the current test dependency graph. They are retained in the output rather than suppressed; no test is skipped or disabled.
 
-The anonymous local Convex deployment accepted the schema and indexes. Docker Compose configuration passes in CI, but n8n itself has not been started and no workflow has run. Phase 2 Convex tests exercise the new backend functions with `convex-test`; the browser suite still exercises only the unsigned shell. The latest full CI run is [GitHub Actions run 47656862153](https://github.com/starlinking12/LendLoop/actions/runs/47656862153); confirm its final conclusion before treating this revision as fully green.
+The anonymous local Convex deployment accepted the schema and indexes. Docker Compose configuration passes in CI, but n8n itself has not been started and no workflow has run. Convex backend tests use `convex-test`. Playwright currently covers the unsigned public shell and responsive layout; authenticated browser journeys still require real Clerk and hosted Convex configuration. The latest Phase 3 CI verification is in progress; do not treat this revision as green until its final run completes successfully.
 
 ## Browser test environment
 
