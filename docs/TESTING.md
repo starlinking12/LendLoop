@@ -33,7 +33,7 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 | Anonymous/default/admin provisioning | Tested with convex-test | 4 backend tests |
 | Email not stored | Tested with convex-test | Explicit record-shape assertion |
 | Exact admin allowlist match | Tested with convex-test | Includes lookalike Clerk ID rejection |
-| Production build | Tested locally | Next.js production build passes |
+| Production build | **Not fully verified** | Android ARM64 Turbopack unavailable; webpack compile/typecheck passed but prerender failed because required Convex environment configuration was absent |
 | Signed-out shell in Chromium | Tested with non-secret placeholders | Desktop and mobile Playwright |
 | Horizontal overflow | Tested at Playwright mobile/desktop viewports | Both pass |
 | Automated accessibility | Tested with axe-core | Both pass in this phase |
@@ -56,9 +56,9 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 | `npm run typecheck` | Pass, including after deleting `.next` and `next-env.d.ts`; script runs `next typegen` first |
 | `npm test` | 4 test files, 14 tests passed |
 | `npm run test:coverage` | 95.23% statements/lines, 88% branches, 100% functions |
-| `npm run build` | Pass, Next.js 16.4.6 production build |
+| `npm run build` | **Not verified in the available environment** | Android ARM64 Turbopack unavailable; webpack fallback did not complete prerendering because `NEXT_PUBLIC_CONVEX_URL` was absent |
 | `npm run test:e2e` | 6 tests passed across mobile and desktop Chromium |
-| `npm audit --audit-level=high` | 0 vulnerabilities at verification time |
+| `npm audit --audit-level=high` | **Failing at latest rerun** | Four findings reported locally (one low, three high); includes minimatch 11.0.9 and ws 8.21.0. Fix compatible dependency paths before restoring this gate |
 | `docker compose config --quiet` | Pass with a validation-only encryption key |
 | Hallmark hero/full-page sweeps | 0 FAIL / 0 WARN; one recorded Phase 1 scope waiver for section count |
 | Independent design reviews | Hero and finish reviews both return `ship`, no findings |
@@ -66,7 +66,7 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 
 Vitest prints non-failing third-party circular-dependency warnings from the current test dependency graph. They are retained in the output rather than suppressed; no test is skipped or disabled.
 
-The anonymous local Convex deployment accepted the schema and indexes. Docker Compose was parsed but n8n was not started, and no workflow has run. No GitHub Actions job has run because no remote repository or push has been created.
+The anonymous local Convex deployment accepted the schema and indexes. Docker Compose was parsed but n8n was not started, and no workflow has run. A GitHub Actions run exists for the connected repository. The rerun of the `verify` job failed at the high-severity npm audit step; lint, typecheck, and the 14 unit tests passed before that gate. Docker validation, production build, and Playwright did not run in that failed job. See the repository's Actions history for the run details.
 
 ## Browser test environment
 
