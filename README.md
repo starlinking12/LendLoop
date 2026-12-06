@@ -6,7 +6,7 @@ LendLoop is a neighborhood tool-lending board built with Next.js App Router, Typ
 
 ## Current status
 
-Phases 1–3 are implemented and passed full GitHub Actions verification. Phase 4 automation code and workflow exports are implemented on `phase-2/convex-marketplace`; its latest CI run is pending. This is not yet a production deployment.
+Phases 1–4 are implemented on `phase-2/convex-marketplace` and passed full GitHub Actions verification: [run 47660970156](https://github.com/starlinking12/LendLoop/actions/runs/47660970156). The run passed 63 unit tests, all six Playwright checks, the production build, Docker Compose validation, n8n workflow export validation, and npm audit with zero vulnerabilities. This is not yet a production deployment. This is not yet a production deployment.
 
 Implemented:
 - Live, privacy-minimal public catalog and category filtering
