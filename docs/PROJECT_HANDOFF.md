@@ -35,7 +35,9 @@ Repository: `starlinking12/LendLoop`
 
 Working branch: `phase-2/convex-marketplace`
 
-Base commit: `a2cdd8e21fc41f350c117f289a56f909a94c0129`
+Base commit: `a2cdd8e21fc41f350c117f289a56f909a94c0129`  
+Latest verified implementation commit: `6d904a6b00618215683a08f7e7abed4ede7b0673`  
+Latest documentation commit: `0c9e5e2dac8f2d8967b45ac9b75db655ac8d777d`
 
 Phase 1 foundation exists:
 - Next.js/TypeScript app shell, Clerk and Convex providers, signed-in user provisioning.
@@ -60,15 +62,13 @@ No Clerk settings, users, or credentials were changed. Re-check current settings
 
 ## CI and dependency status
 
-The failed GitHub Actions run for the base commit was rerun. The `verify` job still failed. Lint, TypeScript, and the 14 existing unit tests passed; the failure was the high-severity npm audit gate, so later ordered checks did not run. Run ID: `46321676159`.
+The initial GitHub Actions rerun failed at `npm audit`: `ws@8.21.0` (through Convex) and nested `minimatch@11.0.9` (through TypeScript ESLint) were vulnerable. `npm audit fix --force` proposed a breaking Convex downgrade and was not used.
 
-The local Termux/Android ARM64 environment is not a reliable production-build verifier: Turbopack is unavailable there. A webpack build compiled and typechecked but prerendering failed when required Convex environment configuration was absent. Do not label the full production build as passed based on that partial result.
+The fix uses scoped npm overrides to select `ws@8.23.0` and `minimatch@11.0.10`. A Node 22 GitHub runner regenerated the lockfile, verified a clean `npm ci`, and captured an audit report with zero vulnerabilities. The matching lockfile entries were applied to the branch. CI then passed clean install, lint, typecheck, all 15 tests, coverage thresholds, npm audit, Docker Compose validation, production build, Chromium installation, and all 6 Playwright tests. Verified CI run: `47655524494` (commit `6d904a6b00618215683a08f7e7abed4ede7b0673`).
 
-The reported audit contained four findings (one low, three high), including:
-- `minimatch` GHSA-3924-r96c-gp9w; patched in 11.0.10.
-- `ws` GHSA-37g9-w4hg-h9qr; patched in 8.23.0.
+A code scan found a React Strict Mode edge case in `UserProvisioner`: the first effect cleanup could leave the in-flight guard set, causing a failed provisioning request to be silently ignored by the second effect setup. A Strict Mode regression test was added; the component now shares the pending promise for the same Clerk user and scopes failure state to that user. CI passed this test.
 
-Do not run `npm audit fix --force`: the proposed resolution included a breaking Convex downgrade. Inspect the actual lockfile dependency paths and compatible upstream versions before applying a narrow, tested fix. Do not weaken the CI audit threshold.
+The local Termux/Android ARM64 environment remains an unreliable production-build verifier because Turbopack is unavailable there. GitHub Actions is the authoritative green production-build result for the current code. Real Clerk sign-in and hosted Convex remain untested.
 
 ## Documentation accuracy debt
 
@@ -76,13 +76,10 @@ At the handoff, `docs/TESTING.md` contains stale claims: it says production buil
 
 ## Next work sequence
 
-1. Reconfirm the working branch head and inspect the lockfile's exact vulnerable dependency paths.
-2. Fix dependency audit findings with a compatible, narrow change; regenerate lockfile and rerun CI. Never use force downgrade or suppress the audit.
-3. Correct testing evidence/docs to distinguish passing unit checks from CI failure and unverified production build.
-4. Implement Convex behavior with tests first: public safe catalog projection; authenticated tool CRUD; date validation and overlap checks; request creation; lender-only approve/decline; borrower/lender/admin return and admin operations as required.
-5. Regenerate Convex types, then build the UI journeys against those APIs.
-6. Implement n8n endpoints/workflows and signed, idempotent callbacks; test duplicate delivery, bad signatures, replay, retries, and failure visibility.
-7. Finish security/accessibility/browser tests and submission documentation.
+1. Begin Phase 2 only when explicitly approved: implement Convex behavior with tests first (public safe catalog projection; authenticated tool CRUD; date validation and overlap checks; request creation; lender-only approve/decline; return and admin operations).
+2. Regenerate Convex types, then build the UI journeys against those APIs.
+3. Implement n8n endpoints/workflows and signed, idempotent callbacks; test duplicate delivery, bad signatures, replay, retries, and failure visibility.
+4. Finish security/accessibility/browser tests and submission documentation.
 
 ## Working preferences
 
