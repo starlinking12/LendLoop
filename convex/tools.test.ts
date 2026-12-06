@@ -82,6 +82,33 @@ describe("public tool catalog and listing ownership", () => {
     await expect(intruder.mutation(api.tools.remove, { toolId })).rejects.toThrow("Not authorized");
   });
 
+  it("validates listing fields and creates a normalized listing", async () => {
+    const t = convexTest(schema, modules);
+    await createUser(t, "owner");
+    const owner = t.withIdentity({ subject: "owner" });
+    await expect(owner.mutation(api.tools.create, {
+      name: " D ", category: "garden", condition: "good", description: "",
+    })).rejects.toThrow("between 2 and 80");
+    await expect(owner.mutation(api.tools.create, {
+      name: "Drill", category: "garden", condition: "good", description: "x".repeat(501),
+    })).rejects.toThrow("500 characters");
+    const toolId = await owner.mutation(api.tools.create, {
+      name: "  Cordless drill  ", category: "power-tools", condition: "good", description: "  Kept tidy  ",
+    });
+    const stored = await t.run((ctx) => ctx.db.get(toolId));
+    expect(stored).toMatchObject({ name: "Cordless drill", description: "Kept tidy", ownerId: expect.any(String) });
+  });
+
+  it("lets an owner remove a listing when no request is unresolved", async () => {
+    const t = convexTest(schema, modules);
+    const ownerId = await createUser(t, "owner");
+    const toolId = await t.run((ctx) => ctx.db.insert("tools", {
+      ownerId, name: "Drill", category: "power-tools", condition: "good", description: "", createdAt: 1, updatedAt: 1,
+    }));
+    await expect(t.withIdentity({ subject: "owner" }).mutation(api.tools.remove, { toolId })).resolves.toBe(toolId);
+    await expect(t.query(api.tools.listPublic, {})).resolves.toHaveLength(0);
+  });
+
   it("returns only the current user's active listings", async () => {
     const t = convexTest(schema, modules);
     const ownerId = await createUser(t, "owner");
