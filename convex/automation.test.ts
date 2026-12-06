@@ -49,11 +49,14 @@ describe("automation events and signed integration receipts", () => {
   it("records acknowledgements exactly once and transitions the event to sent", async () => {
     const t = convexTest(schema, modules);
     const loanId = await seedOverdueLoan(t, "2099-04-01");
-    const eventId = await t.run((ctx) => ctx.db.insert("automationEvents", {
-      eventKey: "loan:event:recipient", kind: "request-notification", eventType: "request-created",
-      loanId, recipientId: (await ctx.db.query("users").first())!._id,
-      status: "processing", attempts: 1, createdAt: 1, updatedAt: 1,
-    }));
+    const eventId = await t.run(async (ctx) => {
+      const recipient = await ctx.db.query("users").first();
+      return ctx.db.insert("automationEvents", {
+        eventKey: "loan:event:recipient", kind: "request-notification", eventType: "request-created",
+        loanId, recipientId: recipient!._id,
+        status: "processing", attempts: 1, createdAt: 1, updatedAt: 1,
+      });
+    });
     const args = {
       eventId,
       outcome: "sent" as const,
@@ -96,9 +99,10 @@ describe("automation events and signed integration receipts", () => {
       await ctx.db.insert("users", {
         clerkId: "stranger", role: "user", trustedLender: false, createdAt: 1, updatedAt: 1,
       });
+      const recipient = await ctx.db.query("users").first();
       await ctx.db.insert("automationEvents", {
         eventKey: "activity-event", kind: "request-notification", eventType: "request-created",
-        loanId, recipientId: (await ctx.db.query("users").first())!._id,
+        loanId, recipientId: recipient!._id,
         status: "sent", attempts: 1, createdAt: 1, updatedAt: 1, sentAt: 2,
       });
     });
