@@ -2,7 +2,7 @@
 
 ## Scope
 
-Phase 1 established the application shell and authentication plumbing. Phase 2 now implements the Convex catalog, listing operations, borrow lifecycle, ownership enforcement, and admin trusted-lender control. UI integration and n8n automation remain later phases.
+Phase 1 established the application shell and authentication plumbing. Phase 2 implements the Convex catalog, listing operations, borrow lifecycle, ownership enforcement, and admin controls. Phase 3 connects public and authenticated marketplace journeys to those functions. n8n automation remains Phase 4.
 
 ## System context
 
@@ -63,7 +63,7 @@ Stores source, external event ID, receipt time, and expiry for replay rejection 
 
 ## Query exposure boundaries
 
-Phase 2 introduces separate projections:
+The application uses separate projections:
 
 | Query | Intended fields |
 | --- | --- |
