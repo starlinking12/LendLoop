@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +9,7 @@ const { authState, ensureCurrentUser } = vi.hoisted(() => ({
     current: {
       isLoaded: true,
       isSignedIn: false as boolean | undefined,
+      userId: null as string | null,
     },
   },
   ensureCurrentUser: vi.fn(),
@@ -23,15 +25,15 @@ vi.mock("convex/react", () => ({
 
 describe("UserProvisioner", () => {
   beforeEach(() => {
-    authState.current = { isLoaded: true, isSignedIn: false };
+    authState.current = { isLoaded: true, isSignedIn: false, userId: null };
     ensureCurrentUser.mockReset();
   });
 
   it("does not provision while Clerk is loading or signed out", async () => {
-    authState.current = { isLoaded: false, isSignedIn: undefined };
+    authState.current = { isLoaded: false, isSignedIn: undefined, userId: null };
     const { rerender } = render(<UserProvisioner />);
 
-    authState.current = { isLoaded: true, isSignedIn: false };
+    authState.current = { isLoaded: true, isSignedIn: false, userId: null };
     rerender(<UserProvisioner />);
 
     await waitFor(() => {
@@ -41,7 +43,7 @@ describe("UserProvisioner", () => {
 
   it("provisions once when Clerk confirms a signed-in user", async () => {
     ensureCurrentUser.mockResolvedValue({ role: "user" });
-    authState.current = { isLoaded: true, isSignedIn: true };
+    authState.current = { isLoaded: true, isSignedIn: true, userId: "user_123" };
 
     const { rerender } = render(<UserProvisioner />);
     await waitFor(() => {
@@ -50,6 +52,22 @@ describe("UserProvisioner", () => {
     expect(ensureCurrentUser).toHaveBeenCalledWith({});
 
     rerender(<UserProvisioner />);
+    expect(ensureCurrentUser).toHaveBeenCalledTimes(1);
+  });
+
+  it("surfaces provisioning failures under React Strict Mode", async () => {
+    ensureCurrentUser.mockRejectedValueOnce(new Error("temporary failure"));
+    authState.current = { isLoaded: true, isSignedIn: true, userId: "user_123" };
+
+    render(
+      <StrictMode>
+        <UserProvisioner />
+      </StrictMode>,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "setup didn’t finish",
+    );
     expect(ensureCurrentUser).toHaveBeenCalledTimes(1);
   });
 
