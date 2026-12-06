@@ -76,7 +76,7 @@ describe("UserProvisioner", () => {
     ensureCurrentUser
       .mockRejectedValueOnce(new Error("internal details must not leak"))
       .mockResolvedValueOnce({ role: "user" });
-    authState.current = { isLoaded: true, isSignedIn: true };
+    authState.current = { isLoaded: true, isSignedIn: true, userId: "user_123" };
 
     render(<UserProvisioner />);
 
