@@ -44,10 +44,10 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 | Live catalog from Convex | Implemented and CI verified | Public query returns only tool ID, name, and category; marketplace UI renders query results and category filtering |
 | Listing CRUD and loan lifecycle | Backend and UI implemented; CI verified | Owner-scoped CRUD, soft-delete guard, request creation, inclusive overlap checks, lender transitions, participant/admin return |
 | Resource-level RBAC | Backend tests implemented | Anonymous denial, owner-only mutations, lender-only approve/decline, participant/admin return, admin-only inventory and member directory |
-| n8n workflow exports | Implemented; static validation pending CI | Three inactive exports: lifecycle notifier, daily overdue reminders, sanitized error monitor. Live import/activation remains untested |
-| HMAC/retry/idempotency behavior | Implemented; CI verification pending | Web Crypto signing/verification tests, timestamp/body tamper checks, replay receipts, per-attempt acknowledgements, bounded retries, overdue batch idempotency, and receipt cleanup |
+| n8n workflow exports | CI verified | Three inactive exports: lifecycle notifier, daily overdue reminders, sanitized error monitor. Live import/activation remains untested |
+| HMAC/retry/idempotency behavior | CI verified | Web Crypto signing/verification tests, timestamp/body tamper checks, replay receipts, per-attempt acknowledgements, bounded retries, overdue batch idempotency, and receipt cleanup |
 | Live n8n webhook round trip | **Untested** | Requires local n8n startup, secret configuration, workflow import and activation |
-| HTTP routing and cron registration | Implemented; live deployment pending | Thin Convex router/cron wiring; request validation and internal automation functions have direct tests |
+| HTTP routing and cron registration | CI verified; live deployment pending | Thin Convex router/cron wiring; request validation and internal automation functions have direct tests |
 | Production CSP | **Not implemented** | Documented security gap |
 
 ## Baseline and current command results
@@ -56,8 +56,8 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 | --- | --- |
 | `npm run lint` | Pass, no warnings after generated files were excluded |
 | `npm run typecheck` | Pass, including after deleting `.next` and `next-env.d.ts`; script runs `next typegen` first |
-| `npm test` | 7 test files, 41 tests passed on latest Phase 3 verification |
-| `npm run test:coverage` | 95.00% statements, 86.99% branches, 96.15% functions, and 96.22% lines |
+| `npm test` | 10 test files, 63 tests passed in latest Phase 4 verification |
+| `npm run test:coverage` | 95.62% statements, 87.94% branches, 97.53% functions, and 97.26% lines |
 | `npm run build` | Pass in GitHub Actions | Next.js production build completed with non-secret placeholders |
 | `npm run test:e2e` | 6 tests passed across mobile and desktop Chromium in GitHub Actions |
 | `npm audit --audit-level=high` | Pass in latest GitHub Actions run | Zero vulnerabilities after compatible `ws@8.23.0` and `minimatch@11.0.10` overrides; lockfile install and audit both pass |
@@ -68,7 +68,7 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 
 Vitest prints non-failing third-party circular-dependency warnings from the current test dependency graph. They are retained in the output rather than suppressed; no test is skipped or disabled.
 
-The anonymous local Convex deployment accepted the schema and indexes. Docker Compose configuration has passed CI in earlier phases; Phase 4 adds a workflow-export validator and updated Compose mounts. n8n itself has not been started and no workflow has run. The new Phase 4 unit tests and coverage thresholds are awaiting the current CI result. Convex backend tests use `convex-test`. Playwright currently covers the unsigned public shell and responsive layout; authenticated browser journeys still require real Clerk and hosted Convex configuration. The latest Phase 3 full CI run passed: [GitHub Actions run 47658338750](https://github.com/starlinking12/LendLoop/actions/runs/47658338750), commit `80e36e41c4c365e806986bc9e9a42120621137ed`. All steps passed, including 41 unit tests, the production build, and six Playwright checks.
+The anonymous local Convex deployment accepted the schema and indexes. Phase 4 CI passed: [GitHub Actions run 47660970156](https://github.com/starlinking12/LendLoop/actions/runs/47660970156), commit `6a8c5cf4293eaa6c0d8863583f220774e6857957`. It passed 63 unit tests, coverage thresholds, dependency audit with zero vulnerabilities, n8n workflow export validation, Docker Compose validation, production build, and all six Playwright checks. n8n itself has not been started and no live workflow round trip has run. Convex backend tests use `convex-test`. Playwright currently covers the unsigned public shell and responsive layout; authenticated browser journeys still require real Clerk and hosted Convex configuration. The latest full Phase 4 CI run is [GitHub Actions run 47660970156](https://github.com/starlinking12/LendLoop/actions/runs/47660970156), commit `6a8c5cf4293eaa6c0d8863583f220774e6857957`.
 
 ## Browser test environment
 
