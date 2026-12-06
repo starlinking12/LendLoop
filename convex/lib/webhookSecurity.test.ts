@@ -3,7 +3,6 @@ import { signWebhook, verifyWebhook } from "./webhookSecurity";
 
 const secret = "test-only-secret-that-is-not-used-in-production";
 const body = JSON.stringify({ eventId: "event_12345678", type: "request-created" });
-const timestamp = "4102444800";
 const eventId = "event_12345678";
 
 beforeAll(() => {
