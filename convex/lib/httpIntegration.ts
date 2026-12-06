@@ -24,6 +24,9 @@ export async function authenticateN8nRequest(
 export function parseOverdueBatchRequest(rawBody: string, headerEventId: string | null) {
   if (rawBody.length > 4_096 || !headerEventId ||
       !/^overdue-batch-\d{4}-\d{2}-\d{2}$/.test(headerEventId)) return null;
+  const date = headerEventId.slice("overdue-batch-".length);
+  const parsedDate = new Date(`${date}T00:00:00.000Z`);
+  if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) return null;
   try {
     const body: unknown = JSON.parse(rawBody);
     if (!body || typeof body !== "object" || Array.isArray(body)) return null;
