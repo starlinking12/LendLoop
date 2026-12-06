@@ -57,8 +57,8 @@ Working branch: `phase-2/convex-marketplace`
 - Added My Requests, Incoming Requests, lender approve/decline, and mark-returned controls.
 - Added admin views for listings, minimal member directory/trusted-lender status, and all loans.
 - Added responsive marketplace styling using existing Coral tokens.
-- Latest CI verification is in progress; confirm the final Actions result before describing the revision as green.
-- Browser automation still tests signed-out shell/responsive behavior only. Real Clerk sign-in and authenticated end-to-end flows have not been verified.
+- Latest full CI run passed: [run 47658338750](https://github.com/starlinking12/LendLoop/actions/runs/47658338750), commit `80e36e41c4c365e806986bc9e9a42120621137ed`.
+- CI: 41 tests pass across 7 files; coverage is 95.00% statements, 86.99% branches, 96.15% functions, and 96.22% lines. All 6 Playwright checks pass. Browser automation still tests signed-out shell/responsive behavior only; real Clerk sign-in and authenticated end-to-end flows have not been verified.
 
 ### Remaining Phase 4 and release work
 - No n8n workflow exports, HTTP integration endpoints, HMAC verification, retry/idempotency behavior, or automation activity UI yet.
@@ -73,7 +73,7 @@ No Clerk settings, users, or credentials were changed. Re-check current settings
 
 ## Dependency security
 
-Scoped npm overrides pin patched transitive versions `ws@8.23.0` and `minimatch@11.0.10`. Previous CI reported zero audit vulnerabilities after a clean lockfile install. Re-check the latest run for current status.
+Scoped npm overrides pin patched transitive versions `ws@8.23.0` and `minimatch@11.0.10`. Latest full CI run reports zero audit vulnerabilities after a clean lockfile install.
 
 ## Known CI caveats
 
