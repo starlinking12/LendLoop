@@ -3,10 +3,8 @@ import { authenticateN8nRequest, parseAcknowledgementRequest, parseOverdueBatchR
 import { signWebhook } from "./webhookSecurity";
 
 const secret = "test-only-secret-that-is-long-enough-for-hmac";
-const now = 1_893_456_000;
-
 async function signedHeaders(eventId: string, body: string) {
-  const timestamp = String(now);
+  const timestamp = String(Math.floor(Date.now() / 1000));
   const signature = await signWebhook(secret, timestamp, eventId, body);
   return new Headers({
     "x-lendloop-event-id": eventId,
