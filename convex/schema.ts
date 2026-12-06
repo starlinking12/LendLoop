@@ -105,6 +105,7 @@ export default defineSchema({
     eventId: v.string(),
     receivedAt: v.number(),
     expiresAt: v.number(),
+    responseJson: v.optional(v.string()),
   })
     .index("by_source_and_event_id", ["source", "eventId"])
     .index("by_expires_at", ["expiresAt"]),
