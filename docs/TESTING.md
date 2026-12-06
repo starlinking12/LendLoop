@@ -41,8 +41,8 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 | Convex schema deployment | Tested on anonymous local backend | Indexes deployed successfully on localhost |
 | Real Clerk sign-in/session | **Untested** | Requires real Clerk development credentials |
 | Hosted Convex deployment | **Untested** | Only anonymous local backend used |
-| Live catalog from Convex | Implemented; CI verification pending | Public query returns only tool ID, name, and category; marketplace UI renders query results and category filtering |
-| Listing CRUD and loan lifecycle | Backend and UI implemented; CI verification pending | Owner-scoped CRUD, soft-delete guard, request creation, inclusive overlap checks, lender transitions, participant/admin return |
+| Live catalog from Convex | Implemented and CI verified | Public query returns only tool ID, name, and category; marketplace UI renders query results and category filtering |
+| Listing CRUD and loan lifecycle | Backend and UI implemented; CI verified | Owner-scoped CRUD, soft-delete guard, request creation, inclusive overlap checks, lender transitions, participant/admin return |
 | Resource-level RBAC | Backend tests implemented | Anonymous denial, owner-only mutations, lender-only approve/decline, participant/admin return, admin-only inventory and member directory |
 | n8n startup and workflows | **Not implemented** | Compose validation does not prove workflow behavior |
 | HMAC/retry/idempotency behavior | **Not implemented** | Phase 4 |
@@ -54,8 +54,8 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 | --- | --- |
 | `npm run lint` | Pass, no warnings after generated files were excluded |
 | `npm run typecheck` | Pass, including after deleting `.next` and `next-env.d.ts`; script runs `next typegen` first |
-| `npm test` | 7 test files, 39 tests passed on latest Phase 2 verification |
-| `npm run test:coverage` | 94.58% statements, 89.56% branches, 95.65% functions, and 95.91% lines |
+| `npm test` | 7 test files, 41 tests passed on latest Phase 3 verification |
+| `npm run test:coverage` | 95.00% statements, 86.99% branches, 96.15% functions, and 96.22% lines |
 | `npm run build` | Pass in GitHub Actions | Next.js production build completed with non-secret placeholders |
 | `npm run test:e2e` | 6 tests passed across mobile and desktop Chromium in GitHub Actions |
 | `npm audit --audit-level=high` | Pass in latest GitHub Actions run | Zero vulnerabilities after compatible `ws@8.23.0` and `minimatch@11.0.10` overrides; lockfile install and audit both pass |
@@ -66,7 +66,7 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 
 Vitest prints non-failing third-party circular-dependency warnings from the current test dependency graph. They are retained in the output rather than suppressed; no test is skipped or disabled.
 
-The anonymous local Convex deployment accepted the schema and indexes. Docker Compose configuration passes in CI, but n8n itself has not been started and no workflow has run. Convex backend tests use `convex-test`. Playwright currently covers the unsigned public shell and responsive layout; authenticated browser journeys still require real Clerk and hosted Convex configuration. The latest Phase 3 CI verification is in progress; do not treat this revision as green until its final run completes successfully.
+The anonymous local Convex deployment accepted the schema and indexes. Docker Compose configuration passes in CI, but n8n itself has not been started and no workflow has run. Convex backend tests use `convex-test`. Playwright currently covers the unsigned public shell and responsive layout; authenticated browser journeys still require real Clerk and hosted Convex configuration. The latest Phase 3 full CI run passed: [GitHub Actions run 47658338750](https://github.com/starlinking12/LendLoop/actions/runs/47658338750), commit `80e36e41c4c365e806986bc9e9a42120621137ed`. All steps passed, including 41 unit tests, the production build, and six Playwright checks.
 
 ## Browser test environment
 
