@@ -328,6 +328,7 @@ type LoanRecordProps = {
     endDate: string;
     status: "pending" | "approved" | "declined" | "returned";
     toolId: Id<"tools">;
+    toolName: string;
   };
   role: "borrower" | "lender" | "admin";
   busy: boolean;
@@ -341,7 +342,7 @@ function LoanRecord({ request, role, busy, onApprove, onDecline, onReturn }: Loa
   return (
     <article className="record loan-record">
       <div className="record__copy">
-        <h4>Tool request</h4>
+        <h4>{request.toolName}</h4>
         <p>{request.startDate} <span aria-hidden="true">→</span> {request.endDate}</p>
         <span className={`status-pill status-pill--${request.status}`}>{statusLabel}</span>
       </div>
