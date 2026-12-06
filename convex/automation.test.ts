@@ -161,16 +161,16 @@ describe("automation events and signed integration receipts", () => {
     const successSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
     try {
       await t.action(internal.automation.deliverEvent, { eventId: accepted.eventId });
+      expect(successSpy).toHaveBeenCalledWith(
+        "http://localhost:5678/webhook/lendloop-event",
+        expect.objectContaining({ method: "POST", headers: expect.objectContaining({ "x-lendloop-event-id": expect.any(String) }) }),
+      );
     } finally {
       successSpy.mockRestore();
       vi.unstubAllEnvs();
     }
     const acceptedStored = await t.run((ctx) => ctx.db.get(accepted.eventId));
     expect(acceptedStored).toMatchObject({ status: "processing", attempts: 1 });
-    expect(successSpy).toHaveBeenCalledWith(
-      "http://localhost:5678/webhook/lendloop-event",
-      expect.objectContaining({ method: "POST", headers: expect.objectContaining({ "x-lendloop-event-id": expect.any(String) }) }),
-    );
   });
 
   it("creates one overdue reminder per loan and UTC day, and returns the same batch on replay", async () => {
