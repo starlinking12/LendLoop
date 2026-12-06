@@ -75,10 +75,18 @@ export default defineSchema({
       v.literal("overdue-reminder"),
       v.literal("automation-failure"),
     ),
+    eventType: v.union(
+      v.literal("request-created"),
+      v.literal("request-approved"),
+      v.literal("request-declined"),
+      v.literal("loan-returned"),
+      v.literal("overdue-reminder"),
+    ),
     loanId: v.id("borrowRequests"),
     recipientId: v.id("users"),
     status: v.union(
       v.literal("pending"),
+      v.literal("processing"),
       v.literal("sent"),
       v.literal("failed"),
     ),
