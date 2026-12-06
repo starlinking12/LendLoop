@@ -37,7 +37,7 @@
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const event = $input.first().json;\nconsole.log('LendLoop mock notification', JSON.stringify({\n  eventId: event.eventId,\n  eventType: event.eventType,\n  loanId: event.loanId,\n  recipientId: event.recipientId,\n  toolName: event.toolName\n}));\nconst crypto = require('crypto');\nconst ackBody = JSON.stringify({ eventId: event.eventId, outcome: 'sent' });\nconst timestamp = String(Math.floor(Date.now() / 1000));\nconst secret = $env.N8N_CONVEX_HMAC_SECRET;\nif (!secret) throw new Error('convex-ack-secret-not-configured');\nconst signature = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + event.eventId + '.' + ackBody).digest('hex');\nreturn [{ json: { eventId: event.eventId, timestamp, signature, ackBody } }];"
+        "jsCode": "const event = $input.first().json;\nconsole.log('LendLoop mock notification', JSON.stringify({\n  eventId: event.eventId,\n  eventType: event.eventType,\n  loanId: event.loanId,\n  recipientId: event.recipientId,\n  toolName: event.toolName\n}));\nconst crypto = require('crypto');\nconst ackBody = JSON.stringify({ eventId: event.eventId, attempt: event.attempt, outcome: 'sent' });\nconst timestamp = String(Math.floor(Date.now() / 1000));\nconst secret = $env.N8N_CONVEX_HMAC_SECRET;\nif (!secret) throw new Error('convex-ack-secret-not-configured');\nconst signature = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + event.eventId + '.' + ackBody).digest('hex');\nreturn [{ json: { eventId: event.eventId, timestamp, signature, ackBody } }];"
       },
       "id": "a6b8e1d0-1003-4b01-9001-000000000003",
       "name": "Log mock notification and sign acknowledgement",
