@@ -24,7 +24,7 @@ async function seedOverdueLoan(t: ReturnType<typeof convexTest>, endDate: string
     toolId, borrowerId, lenderId, startDate: "2099-01-01", endDate,
     status, createdAt: 1, updatedAt: 1,
   }));
-  return { loanId, borrowerClerkId };
+  return { loanId, borrowerClerkId, borrowerId };
 }
 
 async function seedEvent(
@@ -32,16 +32,13 @@ async function seedEvent(
   status: "pending" | "processing" | "sent" | "failed" = "pending",
   attempts = 0,
 ) {
-  const { loanId, borrowerClerkId } = await seedOverdueLoan(t, "2099-04-01");
-  const recipient = await t.run((ctx) =>
-    ctx.db.query("users").withIndex("by_clerk_id", (q) => q.eq("clerkId", borrowerClerkId)).unique(),
-  );
+  const { loanId, borrowerId } = await seedOverdueLoan(t, "2099-04-01");
   const eventId = await t.run((ctx) => ctx.db.insert("automationEvents", {
     eventKey: `event:${borrowerClerkId}:${status}:${attempts}`,
     kind: "request-notification",
     eventType: "request-created",
     loanId,
-    recipientId: recipient!._id,
+    recipientId: borrowerId,
     status,
     attempts,
     createdAt: 1,
@@ -230,13 +227,10 @@ describe("automation events and signed integration receipts", () => {
 
   it("retries a failed delivery with a bounded state transition", async () => {
     const t = convexTest(schema, modules);
-    const { loanId, borrowerClerkId } = await seedOverdueLoan(t, "2099-04-01");
-    const recipientId = await t.run((ctx) =>
-      ctx.db.query("users").withIndex("by_clerk_id", (q) => q.eq("clerkId", borrowerClerkId)).unique(),
-    );
+    const { loanId, borrowerId } = await seedOverdueLoan(t, "2099-04-01");
     const eventId = await t.run((ctx) => ctx.db.insert("automationEvents", {
       eventKey: "retry-event", kind: "request-notification", eventType: "request-created",
-      loanId, recipientId: recipientId!._id, status: "processing", attempts: 1, createdAt: 1, updatedAt: 1,
+      loanId, recipientId: borrowerId, status: "processing", attempts: 1, createdAt: 1, updatedAt: 1,
     }));
     await expect(t.mutation(internal.automation.acknowledge, {
       eventId, attempt: 1, outcome: "failed", detail: "mock-provider-error", receiptEventId: `${eventId}:1`,
