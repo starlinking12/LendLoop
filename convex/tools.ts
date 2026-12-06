@@ -62,6 +62,14 @@ export const listPublic = query({
   },
 });
 
+export const listAllForAdmin = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    return ctx.db.query("tools").order("desc").collect();
+  },
+});
+
 export const listMine = query({
   args: {},
   handler: async (ctx) => {
