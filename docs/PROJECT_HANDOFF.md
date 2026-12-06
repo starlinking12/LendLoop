@@ -63,7 +63,7 @@ Working branch: `phase-2/convex-marketplace`
 ### Phase 4 automation (implementation in progress)
 - Added atomic lifecycle event enqueueing and scheduled Convex delivery actions for request-created, approved, declined, and returned transitions.
 - Added HMAC-SHA256 signing/verification in both directions, 32-character minimum secrets, five-minute timestamp window, raw-body validation, and per-attempt acknowledgement receipts.
-- Added bounded five-attempt retries, backoff, 30-second acknowledgement timeout, sanitized event detail, and participant/admin activity query/UI.
+- Added bounded five-attempt retries, backoff, 10-second HTTP timeout, 30-second acknowledgement timeout, five-minute stale-processing recovery, sanitized event detail, and participant/admin activity query/UI.
 - Added signed daily overdue batch endpoint, per-loan/day idempotency keys, 30-day cached receipts, 100-loan daily batch cap, and delayed Convex push fallback.
 - Added daily expired-receipt cleanup cron and three inactive n8n workflow exports (lifecycle, overdue, sanitized error monitor).
 - Added workflow JSON validation script and CI step. Latest Phase 4 CI is still running; do not call the branch green until its full result passes.
