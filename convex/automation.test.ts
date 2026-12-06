@@ -81,9 +81,9 @@ describe("automation events and signed integration receipts", () => {
 
   it("retries a failed delivery with a bounded state transition", async () => {
     const t = convexTest(schema, modules);
-    const loanId = await seedOverdueLoan(t, "2099-04-01");
+    const { loanId, borrowerClerkId } = await seedOverdueLoan(t, "2099-04-01");
     const recipientId = await t.run((ctx) =>
-      ctx.db.query("users").withIndex("by_clerk_id", (q) => q.eq("clerkId", "borrower-5")).unique(),
+      ctx.db.query("users").withIndex("by_clerk_id", (q) => q.eq("clerkId", borrowerClerkId)).unique(),
     );
     const eventId = await t.run((ctx) => ctx.db.insert("automationEvents", {
       eventKey: "retry-event", kind: "request-notification", eventType: "request-created",
