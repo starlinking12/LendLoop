@@ -34,6 +34,13 @@ describe("signed webhook verification", () => {
     await expect(verifyWebhook(secret, String(now), eventId, null, body, now)).resolves.toBe(false);
   });
 
+  it("rejects signing secrets shorter than 32 characters", async () => {
+    await expect(signWebhook("too-short", "1893456000", eventId, body))
+      .rejects.toThrow("at least 32 characters");
+    await expect(verifyWebhook("too-short", "1893456000", eventId, "sha256=" + "a".repeat(64), body, 1_893_456_000))
+      .resolves.toBe(false);
+  });
+
   it("rejects incorrect secrets and malformed signatures", async () => {
     const now = 1_893_456_000;
     const currentTimestamp = String(now);
