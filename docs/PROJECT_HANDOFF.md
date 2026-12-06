@@ -37,7 +37,7 @@ Working branch: `phase-2/convex-marketplace`
 
 Base commit: `a2cdd8e21fc41f350c117f289a56f909a94c0129`  
 Latest verified implementation commit: `6d904a6b00618215683a08f7e7abed4ede7b0673`  
-Latest documentation commit: `0c9e5e2dac8f2d8967b45ac9b75db655ac8d777d`
+Latest verified CI/workflow commit: `8606fca2ee793bd10caff43f01b14d99900a4cb8`
 
 Phase 1 foundation exists:
 - Next.js/TypeScript app shell, Clerk and Convex providers, signed-in user provisioning.
@@ -64,7 +64,7 @@ No Clerk settings, users, or credentials were changed. Re-check current settings
 
 The initial GitHub Actions rerun failed at `npm audit`: `ws@8.21.0` (through Convex) and nested `minimatch@11.0.9` (through TypeScript ESLint) were vulnerable. `npm audit fix --force` proposed a breaking Convex downgrade and was not used.
 
-The fix uses scoped npm overrides to select `ws@8.23.0` and `minimatch@11.0.10`. A Node 22 GitHub runner regenerated the lockfile, verified a clean `npm ci`, and captured an audit report with zero vulnerabilities. The matching lockfile entries were applied to the branch. CI then passed clean install, lint, typecheck, all 15 tests, coverage thresholds, npm audit, Docker Compose validation, production build, Chromium installation, and all 6 Playwright tests. Verified CI run: `47655524494` (commit `6d904a6b00618215683a08f7e7abed4ede7b0673`).
+The fix uses scoped npm overrides to select `ws@8.23.0` and `minimatch@11.0.10`. A Node 22 GitHub runner regenerated the lockfile, verified a clean `npm ci`, and captured an audit report with zero vulnerabilities. The matching lockfile entries were applied to the branch. CI then passed clean install, lint, typecheck, all 15 tests, coverage thresholds, npm audit, Docker Compose validation, production build, Chromium installation, and all 6 Playwright tests. Verified CI run: `47657088684` (commit `8606fca2ee793bd10caff43f01b14d99900a4cb8`); all pipeline steps passed.
 
 A code scan found a React Strict Mode edge case in `UserProvisioner`: the first effect cleanup could leave the in-flight guard set, causing a failed provisioning request to be silently ignored by the second effect setup. A Strict Mode regression test was added; the component now shares the pending promise for the same Clerk user and scopes failure state to that user. CI passed this test.
 
