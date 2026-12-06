@@ -1,0 +1,164 @@
+{
+  "name": "LendLoop - Signed lifecycle notifications",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop-event",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "a6b8e1d0-1001-4b01-9001-000000000001",
+      "name": "Receive signed event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "lendloop-event"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const crypto = require('crypto');\nconst input = $input.first().json;\nconst headers = input.headers ?? {};\nconst rawBody = input.body;\nif (typeof rawBody !== 'string') throw new Error('raw-body-required');\nconst eventId = headers['x-lendloop-event-id'];\nconst timestamp = headers['x-lendloop-timestamp'];\nconst supplied = headers['x-lendloop-signature'];\nif (typeof eventId !== 'string' || typeof timestamp !== 'string' || !/^\\\\d{10}$/.test(timestamp) || typeof supplied !== 'string') throw new Error('signature-headers-missing');\nif (Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp)) > 300) throw new Error('stale-webhook');\nconst secret = $env.LENDLOOP_WEBHOOK_SECRET;\nif (!secret) throw new Error('webhook-secret-not-configured');\nconst expected = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + eventId + '.' + rawBody).digest('hex');\nconst left = Buffer.from(expected);\nconst right = Buffer.from(supplied);\nif (left.length !== right.length || !crypto.timingSafeEqual(left, right)) throw new Error('invalid-webhook-signature');\nconst event = JSON.parse(rawBody);\nif (String(event.eventId) !== eventId || !event.loanId || !event.recipientId || !event.eventType) throw new Error('invalid-event-payload');\nreturn [{ json: { eventId, eventType: event.eventType, loanId: event.loanId, recipientId: event.recipientId, toolName: event.toolName, startDate: event.startDate, endDate: event.endDate } }];"
+      },
+      "id": "a6b8e1d0-1002-4b01-9001-000000000002",
+      "name": "Verify HMAC and timestamp",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const event = $input.first().json;\nconsole.log('LendLoop mock notification', JSON.stringify({\n  eventId: event.eventId,\n  eventType: event.eventType,\n  loanId: event.loanId,\n  recipientId: event.recipientId,\n  toolName: event.toolName\n}));\nconst crypto = require('crypto');\nconst ackBody = JSON.stringify({ eventId: event.eventId, outcome: 'sent' });\nconst timestamp = String(Math.floor(Date.now() / 1000));\nconst secret = $env.N8N_CONVEX_HMAC_SECRET;\nif (!secret) throw new Error('convex-ack-secret-not-configured');\nconst signature = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + event.eventId + '.' + ackBody).digest('hex');\nreturn [{ json: { eventId: event.eventId, timestamp, signature, ackBody } }];"
+      },
+      "id": "a6b8e1d0-1003-4b01-9001-000000000003",
+      "name": "Log mock notification and sign acknowledgement",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.N8N_CONVEX_BASE_URL + '/n8n/ack' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "content-type",
+              "value": "application/json"
+            },
+            {
+              "name": "x-lendloop-event-id",
+              "value": "={{ $json.eventId }}"
+            },
+            {
+              "name": "x-lendloop-timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "x-lendloop-signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.ackBody }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "a6b8e1d0-1004-4b01-9001-000000000004",
+      "name": "Acknowledge in Convex",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"ok\":true}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "a6b8e1d0-1005-4b01-9001-000000000005",
+      "name": "Respond to Convex",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1200,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Receive signed event": {
+      "main": [
+        [
+          {
+            "node": "Verify HMAC and timestamp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HMAC and timestamp": {
+      "main": [
+        [
+          {
+            "node": "Log mock notification and sign acknowledgement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log mock notification and sign acknowledgement": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge in Convex",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acknowledge in Convex": {
+      "main": [
+        [
+          {
+            "node": "Respond to Convex",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none"
+  },
+  "tags": []
+}
