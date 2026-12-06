@@ -36,6 +36,7 @@ describe("borrow request lifecycle and authorization", () => {
     const borrower = t.withIdentity({ subject: "borrower" });
     await expect(borrower.mutation(api.borrowRequests.create, { toolId, startDate: "2099-02-30", endDate: "2099-03-01" })).rejects.toThrow("valid calendar date");
     await expect(borrower.mutation(api.borrowRequests.create, { toolId, startDate: "2099-04-13", endDate: "2099-04-12" })).rejects.toThrow("End date");
+    await expect(borrower.mutation(api.borrowRequests.create, { toolId, startDate: "2000-01-01", endDate: "2000-01-02" })).rejects.toThrow("cannot be in the past");
   });
 
   it("prevents overlapping pending or approved requests for the same tool", async () => {
