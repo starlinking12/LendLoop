@@ -327,7 +327,7 @@ export function Marketplace() {
             <p>Pick the dates you need this tool. The lender will receive your request.</p>
             <form onSubmit={submitRequest}>
               <div className="field-row">
-                <label className="field"><span>Start date</span><input required type="date" min={dateToday()} value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label>
+                <label className="field"><span>Start date</span><input required type="date" min={dateToday()} value={startDate} onChange={(event) => { const next = event.target.value; setStartDate(next); if (endDate < next) setEndDate(next); }} /></label>
                 <label className="field"><span>End date</span><input required type="date" min={startDate} value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label>
               </div>
               <button className="button button--ink" type="submit" disabled={busy}>{busy ? "Sending…" : "Send request"}</button>
