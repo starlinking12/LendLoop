@@ -105,6 +105,22 @@ describe("automation events and signed integration receipts", () => {
     expect(delivered?.status).toBe("sent");
   });
 
+  it("deletes expired integration receipts in a bounded cleanup batch", async () => {
+    const t = convexTest(schema, modules);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("integrationReceipts", {
+        source: "n8n-ack", eventId: "expired-receipt", receivedAt: 1, expiresAt: 10,
+      });
+      await ctx.db.insert("integrationReceipts", {
+        source: "n8n-ack", eventId: "active-receipt", receivedAt: 1, expiresAt: 20_000,
+      });
+    });
+    await expect(t.mutation(internal.automation.cleanupExpiredReceipts, { now: 100 }))
+      .resolves.toMatchObject({ deleted: 1, mayHaveMore: false });
+    const remaining = await t.run((ctx) => ctx.db.query("integrationReceipts").collect());
+    expect(remaining.map((receipt) => receipt.eventId)).toEqual(["active-receipt"]);
+  });
+
   it("exposes automation activity only to loan participants or admins", async () => {
     const t = convexTest(schema, modules);
     const { loanId, borrowerClerkId } = await seedOverdueLoan(t, "2099-04-01");
