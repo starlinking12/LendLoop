@@ -13,6 +13,8 @@ import type * as lib_auth from "../lib/auth.js";
 import type * as users from "../users.js";
 import type * as tools from "../tools.js";
 import type * as borrowRequests from "../borrowRequests.js";
+import type * as admin from "../admin.js";
+import type * as lib_domain from "../lib/domain.js";
 
 import type {
   ApiFromModules,
@@ -26,6 +28,8 @@ declare const fullApi: ApiFromModules<{
   users: typeof users;
   tools: typeof tools;
   borrowRequests: typeof borrowRequests;
+  admin: typeof admin;
+  "lib/domain": typeof lib_domain;
 }>;
 
 /**
