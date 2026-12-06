@@ -42,5 +42,13 @@
     "jsdom": "^31.0.1",
     "typescript": "^5",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "convex": {
+      "ws": "8.23.0"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "11.0.10"
+    }
   }
 }
