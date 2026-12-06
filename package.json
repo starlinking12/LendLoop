@@ -16,7 +16,11 @@
     "convex:dev": "convex dev",
     "n8n:config": "docker compose --env-file .env.n8n config",
     "n8n:up": "docker compose --env-file .env.n8n up n8n",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run build"
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "n8n:import:events": "docker compose --env-file .env.n8n exec n8n n8n import:workflow --input=/opt/lendloop/workflows/lendloop-event-notifier.json",
+    "n8n:import:overdue": "docker compose --env-file .env.n8n exec n8n n8n import:workflow --input=/opt/lendloop/workflows/lendloop-overdue-reminders.json",
+    "n8n:import:errors": "docker compose --env-file .env.n8n exec n8n n8n import:workflow --input=/opt/lendloop/workflows/lendloop-error-monitor.json",
+    "n8n:validate-workflows": "node scripts/validate-n8n-workflows.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.10.10",
@@ -42,5 +46,13 @@
     "jsdom": "^31.0.1",
     "typescript": "^5",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "convex": {
+      "ws": "8.23.0"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "11.0.10"
+    }
   }
 }

@@ -4,7 +4,7 @@
 
 - LendLoop is a fictional neighborhood tool-lending take-home app.
 - The approved stack is Next.js App Router, TypeScript, Clerk, Convex, and n8n.
-- Work is phase-gated. Phase 1 is the foundation; do not implement later-phase features without user approval.
+- Work is phase-gated. Do not implement a later phase without explicit user approval.
 - Do not create a GitHub remote, commit, push, deploy, open a tunnel, or submit the assignment without explicit permission.
 
 ## Commands
@@ -18,6 +18,10 @@
 - Validate n8n Compose after creating `.env.n8n`: `npm run n8n:config`
 
 Use Node 22 and npm. Generated Convex types belong in `convex/_generated`; regenerate them after changing exported Convex functions.
+
+## Current phase status
+
+Phase 2 backend and Phase 3 UI integration are implemented on `phase-2/convex-marketplace` and passed full GitHub Actions verification. The marketplace UI uses Convex queries and mutations for public browse/filter, personal listings, loan requests, incoming decisions, returns, and admin listing/member/loan controls. Phase 4 automation is implemented and passed full GitHub Actions verification: signed HMAC lifecycle callbacks, idempotent receipts, bounded retries, overdue reminders, receipt cleanup, activity visibility, and three n8n workflow exports. Live n8n import/activation and real Clerk/hosted Convex sessions are not yet verified.
 
 ## Structure
 

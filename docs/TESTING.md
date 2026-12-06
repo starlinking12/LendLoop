@@ -10,7 +10,7 @@
 
 New business behavior uses a RED/GREEN cycle. Evidence below records actual results, not intended commands.
 
-## RED/GREEN evidence in Phase 1
+## RED/GREEN evidence
 
 | Behavior | RED evidence | GREEN evidence |
 | --- | --- | --- |
@@ -22,18 +22,18 @@ New business behavior uses a RED/GREEN cycle. Evidence below records actual resu
 | Review: signed-in provisioning | Direct backend tests did not prove the app invoked provisioning | 3 component tests prove signed-in triggering, single-flight behavior, and sanitized retry |
 | Review: Clerk loading controls | Loading state rendered active sign-in buttons | 3 control tests cover disabled loading, active signed-out, and signed-in states |
 
-The middleware was removed rather than kept with a test-only bypass. Authorization remains a Convex responsibility and will be tested per protected resource in Phases 2 and 3.
+The middleware was removed rather than kept with a test-only bypass. Authorization remains a Convex responsibility and is now exercised by the Phase 2 backend suite.
 
 ## Current verification matrix
 
 | Area | Status | Evidence or limitation |
 | --- | --- | --- |
 | Public shell content and account controls | Tested with mocks | 2 page tests plus 3 loading/signed-out/signed-in control tests |
-| Signed-in provisioning trigger and retry | Tested with mocked Clerk/Convex boundaries | 3 provisioner tests; real services remain untested |
-| Anonymous/default/admin provisioning | Tested with convex-test | 4 backend tests |
+| Signed-in provisioning trigger and retry | Tested with mocked Clerk/Convex boundaries | 4 provisioner tests; real services remain untested |
+| Anonymous/default/admin provisioning | Tested with convex-test | 6 backend tests |
 | Email not stored | Tested with convex-test | Explicit record-shape assertion |
 | Exact admin allowlist match | Tested with convex-test | Includes lookalike Clerk ID rejection |
-| Production build | Tested locally | Next.js production build passes |
+| Production build | **Passed in GitHub Actions** | Next.js production build completed with non-secret Clerk/Convex placeholders; real hosted services remain untested |
 | Signed-out shell in Chromium | Tested with non-secret placeholders | Desktop and mobile Playwright |
 | Horizontal overflow | Tested at Playwright mobile/desktop viewports | Both pass |
 | Automated accessibility | Tested with axe-core | Both pass in this phase |
@@ -41,24 +41,26 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 | Convex schema deployment | Tested on anonymous local backend | Indexes deployed successfully on localhost |
 | Real Clerk sign-in/session | **Untested** | Requires real Clerk development credentials |
 | Hosted Convex deployment | **Untested** | Only anonymous local backend used |
-| Live catalog from Convex | **Not implemented** | Current catalog is an in-code example |
-| Listing CRUD and loan lifecycle | **Not implemented** | Phases 2 and 3 |
-| Full RBAC resource matrix | **Not implemented** | Only provisioning is currently covered |
-| n8n startup and workflows | **Not implemented** | Compose validation does not prove workflow behavior |
-| HMAC/retry/idempotency behavior | **Not implemented** | Phase 4 |
+| Live catalog from Convex | Implemented and CI verified | Public query returns only tool ID, name, and category; marketplace UI renders query results and category filtering |
+| Listing CRUD and loan lifecycle | Backend and UI implemented; CI verified | Owner-scoped CRUD, soft-delete guard, request creation, inclusive overlap checks, lender transitions, participant/admin return |
+| Resource-level RBAC | Backend tests implemented | Anonymous denial, owner-only mutations, lender-only approve/decline, participant/admin return, admin-only inventory and member directory |
+| n8n workflow exports | CI verified | Three inactive exports: lifecycle notifier, daily overdue reminders, sanitized error monitor. Live import/activation remains untested |
+| HMAC/retry/idempotency behavior | CI verified | Web Crypto signing/verification tests, timestamp/body tamper checks, replay receipts, per-attempt acknowledgements, bounded retries, overdue batch idempotency, and receipt cleanup |
+| Live n8n webhook round trip | **Untested** | Requires local n8n startup, secret configuration, workflow import and activation |
+| HTTP routing and cron registration | CI verified; live deployment pending | Thin Convex router/cron wiring; request validation and internal automation functions have direct tests |
 | Production CSP | **Not implemented** | Documented security gap |
 
-## Final Phase 1 command results
+## Baseline and current command results
 
 | Check | Result |
 | --- | --- |
 | `npm run lint` | Pass, no warnings after generated files were excluded |
 | `npm run typecheck` | Pass, including after deleting `.next` and `next-env.d.ts`; script runs `next typegen` first |
-| `npm test` | 4 test files, 14 tests passed |
-| `npm run test:coverage` | 95.23% statements/lines, 88% branches, 100% functions |
-| `npm run build` | Pass, Next.js 16.4.6 production build |
-| `npm run test:e2e` | 6 tests passed across mobile and desktop Chromium |
-| `npm audit --audit-level=high` | 0 vulnerabilities at verification time |
+| `npm test` | 10 test files, 63 tests passed in latest Phase 4 verification |
+| `npm run test:coverage` | 95.62% statements, 87.94% branches, 97.53% functions, and 97.26% lines |
+| `npm run build` | Pass in GitHub Actions | Next.js production build completed with non-secret placeholders |
+| `npm run test:e2e` | 6 tests passed across mobile and desktop Chromium in GitHub Actions |
+| `npm audit --audit-level=high` | Pass in latest GitHub Actions run | Zero vulnerabilities after compatible `ws@8.23.0` and `minimatch@11.0.10` overrides; lockfile install and audit both pass |
 | `docker compose config --quiet` | Pass with a validation-only encryption key |
 | Hallmark hero/full-page sweeps | 0 FAIL / 0 WARN; one recorded Phase 1 scope waiver for section count |
 | Independent design reviews | Hero and finish reviews both return `ship`, no findings |
@@ -66,10 +68,10 @@ The middleware was removed rather than kept with a test-only bypass. Authorizati
 
 Vitest prints non-failing third-party circular-dependency warnings from the current test dependency graph. They are retained in the output rather than suppressed; no test is skipped or disabled.
 
-The anonymous local Convex deployment accepted the schema and indexes. Docker Compose was parsed but n8n was not started, and no workflow has run. No GitHub Actions job has run because no remote repository or push has been created.
+The anonymous local Convex deployment accepted the schema and indexes. Phase 4 CI passed: [GitHub Actions run 47660970156](https://github.com/starlinking12/LendLoop/actions/runs/47660970156), commit `6a8c5cf4293eaa6c0d8863583f220774e6857957`. It passed 63 unit tests, coverage thresholds, dependency audit with zero vulnerabilities, n8n workflow export validation, Docker Compose validation, production build, and all six Playwright checks. n8n itself has not been started and no live workflow round trip has run. Convex backend tests use `convex-test`. Playwright currently covers the unsigned public shell and responsive layout; authenticated browser journeys still require real Clerk and hosted Convex configuration. The latest full Phase 4 CI run is [GitHub Actions run 47660970156](https://github.com/starlinking12/LendLoop/actions/runs/47660970156), commit `6a8c5cf4293eaa6c0d8863583f220774e6857957`.
 
 ## Browser test environment
 
 Playwright builds and starts Next.js on isolated port 3107 and never reuses an existing server. The configured Clerk publishable and secret values are syntactically valid, explicitly non-secret placeholders; no real account is used. Tests cover unsigned shell behavior only and never click a live sign-in flow.
 
-Browser traces and failure screenshots are retained as local ignored artifacts. CI configuration uploads them only when a future CI job fails; no CI job has run in Phase 1. Before adding real authenticated journeys, review trace/video retention and redaction so session cookies, tokens, personal data, and authorization headers cannot be uploaded as artifacts.
+Browser traces and failure screenshots are retained as local ignored artifacts. CI uploads browser artifacts on failure when result files exist. The current browser suite exercises the unsigned shell only; real Clerk sessions and authenticated journeys are not covered. Before adding real authenticated journeys, review trace/video retention and redaction so session cookies, tokens, personal data, and authorization headers cannot be uploaded as artifacts.

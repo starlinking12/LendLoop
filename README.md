@@ -2,32 +2,29 @@
 
 Borrow what you need. Lend what you don’t.
 
-LendLoop is a fictional neighborhood tool-lending board built with Next.js App Router, TypeScript, Clerk, Convex, and n8n.
+LendLoop is a neighborhood tool-lending board built with Next.js App Router, TypeScript, Clerk, Convex, and n8n.
 
 ## Current status
 
-**Phase 1: foundation.** This is not yet the complete assignment.
+Phases 1–4 are implemented on `phase-2/convex-marketplace` and passed full GitHub Actions verification: [run 47660970156](https://github.com/starlinking12/LendLoop/actions/runs/47660970156). The run passed 63 unit tests, all six Playwright checks, the production build, Docker Compose validation, n8n workflow export validation, and npm audit with zero vulnerabilities. This is not yet a production deployment. This is not yet a production deployment.
 
-Implemented now:
+Implemented:
+- Live, privacy-minimal public catalog and category filtering
+- Clerk sign-in integration and Convex-backed user provisioning
+- Owner-scoped listing create/edit/remove and date-based borrow requests
+- Lender approval/decline, borrower/lender returns, and admin controls
+- Convex authorization, inclusive date conflict checks, and security headers
+- Atomic lifecycle notification events and scheduled Convex delivery actions
+- Direction-specific HMAC-SHA256 signatures, five-minute timestamp validation, and per-attempt idempotent acknowledgements
+- Bounded retries (five attempts), acknowledgement timeouts, and participant-visible delivery activity
+- Daily n8n overdue reminder workflow, cached/idempotent daily batch requests, and expired receipt cleanup
+- Sanitized n8n failure monitor and local loopback-only Docker Compose configuration
 
-- Responsive public shell with a clearly in-code example catalog, not live data
-- Clerk and Convex client providers with automatic signed-in user provisioning
-- Convex schema and indexes for users, tools, requests, and automation records
-- Tested user provisioning with server-only initial admin allowlisting
-- Email-free Convex user records
-- Baseline HTTP security headers
-- Anonymous local Convex development support
-- Loopback-only n8n Docker Compose service
-- Unit, backend, browser, accessibility, and coverage tooling
-- Local CI and dependency-update configuration
-
-Not implemented yet:
-
-- Live public catalog, listing CRUD, borrowing, approvals, returns, and admin views
-- Convex HTTP endpoints and n8n workflow exports
-- HMAC integration, retries, reminders, and automation activity
-- Real Clerk sign-in verification and hosted Convex verification
-- Production deployment and a production CSP
+Not yet verified:
+- Real Clerk sign-in and hosted Convex sessions
+- A live n8n process, imported/activated workflows, and actual webhook round trips
+- External notification delivery (the current workflow intentionally logs mock notifications only)
+- Production CSP, rate limiting, production secret rotation, and deployment
 
 See [docs/TESTING.md](docs/TESTING.md) for the exact tested/mocked/untested matrix.
 
@@ -35,7 +32,7 @@ See [docs/TESTING.md](docs/TESTING.md) for the exact tested/mocked/untested matr
 
 - Node.js 22 and npm
 - Docker with the Compose plugin for local n8n
-- A Clerk development application with the Convex integration enabled for live authentication
+- A Clerk development application with the Convex JWT integration enabled
 - Either a Convex account or the anonymous local deployment flow below
 
 ## Local application setup
@@ -67,12 +64,10 @@ See [docs/TESTING.md](docs/TESTING.md) for the exact tested/mocked/untested matr
    **Anonymous local deployment**
 
    ```sh
-   CONVEX_AGENT_MODE=anonymous npx convex dev --once
-   CONVEX_AGENT_MODE=anonymous npx convex env set CLERK_JWT_ISSUER_DOMAIN <your-clerk-frontend-api-url>
-   CONVEX_AGENT_MODE=anonymous npx convex env set ADMIN_CLERK_IDS <comma-separated-clerk-user-ids>
+   CONVEX_AGENT_MODE=anonymous npx convex dev
    ```
 
-   The anonymous backend listens on localhost and stores local state under `.convex/`. It is not a hosted deployment.
+   In a second terminal, set the Clerk issuer and admin allowlist using the same `CONVEX_AGENT_MODE=anonymous` prefix. The local backend uses ports 3210 and 3211 and stores state under ignored `.convex/`. It is not a hosted deployment.
 
 5. Start Next.js:
 
@@ -80,29 +75,60 @@ See [docs/TESTING.md](docs/TESTING.md) for the exact tested/mocked/untested matr
    npm run dev
    ```
 
-Clerk sign-in cannot work until real Clerk development keys and the matching JWT issuer are configured. Hiding authentication UI is never an authorization boundary; protected Convex functions must reject unauthorized calls themselves.
+Clerk sign-in requires real development keys and the matching JWT issuer. Hiding authentication UI is never an authorization boundary; protected Convex functions enforce access themselves.
 
-## Local n8n
+## Local n8n automation
 
-1. Create and fill the Docker environment file:
+The checked-in workflows use a mock notifier: they log opaque event/loan/recipient IDs and acknowledge completion. They do not send email or contact real users.
+
+1. Create a local n8n environment file and generate three independent secrets:
 
    ```sh
    cp .env.n8n.example .env.n8n
    openssl rand -hex 32
+   openssl rand -hex 32
+   openssl rand -hex 32
    ```
 
-   Put the generated value in `N8N_ENCRYPTION_KEY` in `.env.n8n`.
+   Set the three generated values in `.env.n8n`:
+   - `N8N_ENCRYPTION_KEY`: n8n's at-rest credential encryption key.
+   - `LENDLOOP_WEBHOOK_SECRET`: Convex-to-n8n HMAC secret.
+   - `N8N_CONVEX_HMAC_SECRET`: n8n-to-Convex HMAC secret.
 
-2. Validate and start n8n:
+2. Set the matching values in the local Convex environment. Use the same secret values as above, but map them to the opposite-side variable names:
+
+   ```sh
+   CONVEX_AGENT_MODE=anonymous npx convex env set CONVEX_TO_N8N_HMAC_SECRET <same-value-as-LENDLOOP_WEBHOOK_SECRET>
+   CONVEX_AGENT_MODE=anonymous npx convex env set N8N_TO_CONVEX_HMAC_SECRET <same-value-as-N8N_CONVEX_HMAC_SECRET>
+   CONVEX_AGENT_MODE=anonymous npx convex env set N8N_WEBHOOK_URL http://127.0.0.1:5678/webhook/lendloop-event
+   ```
+
+   For a hosted Convex deployment, set these without the anonymous prefix and use an HTTPS n8n URL reachable by that Convex deployment. Do not expose a local n8n editor or create a public tunnel just to make hosted callbacks work.
+
+3. Validate and start n8n:
 
    ```sh
    npm run n8n:config
    npm run n8n:up
    ```
 
-3. Open `http://localhost:5678`.
+   The editor is bound to `127.0.0.1:5678`. The default `N8N_CONVEX_BASE_URL` points from the n8n container to the anonymous local Convex site URL at `http://host.docker.internal:3211`.
 
-The port is bound to `127.0.0.1`, telemetry and personalization are disabled, and data is stored in ignored `.data/n8n/`. `N8N_SECURE_COOKIE=false` is only for this loopback HTTP setup. Production requires HTTPS, private access control, a pinned image, backed-up persistent storage, and configured workflow credentials. No n8n workflows are included in Phase 1.
+4. Import the three version-controlled workflows:
+
+   ```sh
+   npm run n8n:import:events
+   npm run n8n:import:overdue
+   npm run n8n:import:errors
+   ```
+
+   In the n8n editor, activate **LendLoop - Signed lifecycle notifications** and **LendLoop - Daily overdue reminders**. Set **LendLoop - Automation failure monitor** as the error workflow in the relevant workflow settings. Confirm each workflow's webhook path and timezone before activation.
+
+5. Keep the event notifier and daily schedule enabled only after both HMAC secrets and the matching Convex environment variables are set. The daily workflow runs at 08:00 UTC and requests up to 100 overdue loans per day. Convex retries unacknowledged reminders through the signed event webhook as a fallback.
+
+**Local-only security note:** the Compose file allows Code nodes to read environment variables because the self-hosted workflow uses HMAC secrets in Code nodes. This local configuration assumes a single trusted n8n administrator and a loopback-only editor. Do not expose this instance to untrusted users. A multi-user/production n8n deployment must replace this access pattern with a reviewed credential-management design, restrict editor access, use HTTPS, pin the image, and separate secrets per environment.
+
+`N8N_SECURE_COOKIE=false` is only for loopback HTTP development. n8n data persists in ignored `.data/n8n/`. Workflow JSON contains no secret values.
 
 ## Commands
 
@@ -118,12 +144,17 @@ The port is bound to `127.0.0.1`, telemetry and personalization are disabled, an
 | `npm run check` | Run lint, typecheck, unit tests, and build |
 | `npm run convex:codegen` | Regenerate Convex bindings for the configured deployment |
 | `npm run n8n:config` | Validate Docker Compose using `.env.n8n` |
+| `npm run n8n:validate-workflows` | Check workflow structure, raw-body HMAC verification, and secret hygiene |
 | `npm run n8n:up` | Start local n8n |
+| `npm run n8n:import:events` | Import the lifecycle notification workflow |
+| `npm run n8n:import:overdue` | Import the daily overdue reminder workflow |
+| `npm run n8n:import:errors` | Import the sanitized error monitor workflow |
 
 Playwright uses explicitly non-secret placeholder Clerk values to test unsigned shell behavior. It does not test a real Clerk instance or a successful sign-in.
 
 ## Documentation
 
+- [Project handoff and current work state](docs/PROJECT_HANDOFF.md)
 - [Architecture and data flows](docs/ARCHITECTURE.md)
 - [Security, threat model, and data minimization](docs/SECURITY.md)
 - [Testing strategy and evidence](docs/TESTING.md)
@@ -131,4 +162,4 @@ Playwright uses explicitly non-secret placeholder Clerk values to test unsigned 
 
 ## Repository status
 
-No GitHub remote is created by the source tree itself. Environment files, local Convex state, n8n data, test artifacts, and build output are ignored. No deployment or submission is part of Phase 1.
+Work remains on `phase-2/convex-marketplace`; `main` is not modified. Environment files, local Convex state, n8n data, test artifacts, and build output are ignored. No deployment or assignment submission has occurred.

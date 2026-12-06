@@ -7,6 +7,7 @@
 /* Hallmark · waive 77 · later sections are explicitly phase-gated · approved foundation includes hero and footer only */
 @import url("./tokens.css");
 @import url("./base.css");
+@import url("./marketplace.css");
 
 .site-header {
   min-height: 80px;

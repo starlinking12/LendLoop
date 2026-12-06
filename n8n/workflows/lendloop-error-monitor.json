@@ -1,0 +1,50 @@
+{
+  "name": "LendLoop - Automation failure monitor",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "c6b8e1d0-3001-4b01-9001-000000000001",
+      "name": "On workflow error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const error = $input.first().json;\nconsole.error('LendLoop automation execution failed', JSON.stringify({\n  workflow: error.workflow?.name ?? 'unknown',\n  executionId: error.execution?.id ?? 'unknown',\n  lastNode: error.execution?.lastNodeExecuted ?? 'unknown',\n  errorName: error.execution?.error?.name ?? 'WorkflowError'\n}));\n// Do not log webhook bodies, headers, credentials, or stack traces.\nreturn [{ json: { recorded: true } }];"
+      },
+      "id": "c6b8e1d0-3002-4b01-9001-000000000002",
+      "name": "Log sanitized failure metadata",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "On workflow error": {
+      "main": [
+        [
+          {
+            "node": "Log sanitized failure metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none"
+  },
+  "tags": []
+}

@@ -2,7 +2,7 @@
 
 ## Scope
 
-Phase 1 establishes the application shell, data model, authentication plumbing, and user provisioning. Catalog, lending, and n8n flows below are explicit later-phase designs unless marked implemented.
+Phase 1 established the application shell and authentication plumbing. Phase 2 implements the Convex catalog, listing operations, borrow lifecycle, ownership enforcement, and admin controls. Phase 3 connects public and authenticated marketplace journeys to those functions. Phase 4 implements signed n8n lifecycle notifications, daily overdue reminders, replay receipts, retries, and activity visibility. Live n8n execution remains to be verified.
 
 ## System context
 
@@ -37,7 +37,7 @@ No email address is accepted into or stored in this table. `ensureCurrentUser` i
 
 ### `tools`
 
-Contains owner, name, category, condition, short description, soft-deletion timestamp, and audit timestamps. Indexes support owner and category queries. CRUD and public projections are Phase 2 work.
+Contains owner, name, category, condition, short description, soft-deletion timestamp, and audit timestamps. Indexes support owner and category queries. Implemented in Phase 2: safe public projection, owner-scoped listing reads and CRUD, soft deletion, and admin removal. Pending or approved requests prevent removal so loan history and active commitments remain consistent.
 
 ### `borrowRequests`
 
@@ -51,48 +51,49 @@ stateDiagram-v2
   approved --> returned: lender or authorized participant marks returned
 ```
 
-It stores immutable tool, borrower, and lender references, inclusive ISO date-only strings, status, and timestamps. Indexes support tool, borrower, lender, and overdue-status queries. Transition authorization and the single-active-request transaction are Phase 3 work.
+It stores immutable tool, borrower, and lender references, inclusive ISO date-only strings, status, and timestamps. Indexes support tool, borrower, lender, and overdue-status queries. Implemented in Phase 2: authenticated request creation, real ISO date validation, rejection of past ranges, inclusive overlap checks against pending/approved requests, lender-only approval/decline, participant/admin return, and admin-only all-loans query. Convex mutation transactions re-check conflicts at write time.
 
 ### `automationEvents`
 
-Stores a stable event key, kind, loan, recipient, delivery state, bounded attempt count, sanitized detail, and timestamps. It intentionally stores no email address or broad payload copy. Uniqueness must be checked transactionally by `eventKey`; Convex indexes do not themselves impose a unique constraint.
+Stores a stable event key, lifecycle event type, loan, recipient, delivery state (`pending`, `processing`, `sent`, `failed`), bounded attempt count, sanitized detail, and timestamps. It intentionally stores no email address or broad payload copy. Uniqueness is checked transactionally by `eventKey`; Convex indexes do not themselves impose a unique constraint. Lifecycle mutations create events and schedule delivery actions atomically.
 
 ### `integrationReceipts`
 
-Stores source, external event ID, receipt time, and expiry for replay rejection and idempotent integration handling. Receipt cleanup and HTTP handlers are Phase 4 work.
+Stores source, external event ID, receipt time, expiry, and a cached response for idempotent daily batch replays. A daily Convex cron deletes expired receipts in bounded batches.
 
 ## Query exposure boundaries
 
-Phase 2 introduces separate projections:
+The application uses separate projections:
 
 | Query | Intended fields |
 | --- | --- |
-| Public available tools | Tool ID, name, category only |
-| Signed-in catalog | Tool details and derived availability, without private account data |
-| Own listings | Full editable records owned by the viewer |
-| Participating requests | Only requests where viewer is borrower or lender |
-| Admin loans | All loan records, admin only |
-| Automation activity | Minimal status and timestamps for an authorized loan participant |
+| Public available tools | Implemented: tool ID, name, category only |
+| Signed-in catalog | UI integration pending; public projection remains minimal |
+| Own listings | Implemented: full active listing records owned by the viewer |
+| Participating requests | Implemented: borrower and lender indexes, queried separately |
+| Admin loans | Implemented: admin-only all-loans query |
+| Automation activity | Implemented: status, attempt count, sanitized detail, and timestamps for a loan participant/admin |
 
 Returning a complete Convex document and hiding fields in React is not an acceptable public-data boundary.
 
 ## Availability and ownership rules
 
-Phase 3 derives availability from non-deleted tools and active `pending` or `approved` requests. One active request per tool keeps the take-home model deterministic and prevents overlapping bookings without a full reservation calendar. Convex transactions must re-check this rule at write time.
+The public catalog excludes soft-deleted tools. Multiple future requests are allowed when their inclusive date ranges do not overlap active `pending` or `approved` requests. Convex mutations check conflicts transactionally at request creation and again at approval.
 
 Soft deletion preserves historical requests. A tool with an unresolved active request cannot be deleted until that request is resolved.
 
-## Automation design for Phase 4
+## Automation design and current implementation
 
-1. A request mutation inserts its domain change and minimal automation event atomically.
-2. The same mutation schedules an internal Convex action with delay zero. Scheduling is atomic with the mutation.
-3. The action signs a raw JSON body with HMAC SHA-256, a UNIX timestamp, and a stable event ID.
-4. n8n verifies the signature against the raw body, rejects stale timestamps, processes only the required IDs, and returns a explicit result.
-5. Retries reuse the same event ID and idempotency key. Convex actions are not assumed to retry automatically; bounded retry scheduling is explicit.
-6. The daily n8n schedule calls a signed Convex HTTP endpoint for a bounded overdue batch, sends logged mock reminders, and writes each result back using a stable reminder key.
-7. A shared n8n Error Trigger workflow exposes terminal failures. Sensitive payloads and stack traces are not copied into user-visible activity.
+1. Each borrow-request lifecycle mutation inserts the corresponding minimal `automationEvents` record and schedules an internal Convex action in the same transaction. Events cover request created, approved, declined, and returned.
+2. Convex signs the exact JSON request body with HMAC-SHA256 over `timestamp.eventId.rawBody`. The timestamp is UNIX seconds; the event ID and timestamp are sent in dedicated headers. The secret is `CONVEX_TO_N8N_HMAC_SECRET`.
+3. The n8n Webhook node preserves raw request bytes. Its Code node verifies the HMAC, uses constant-time comparison, and rejects timestamps outside a five-minute window. The matching n8n secret is `LENDLOOP_WEBHOOK_SECRET`.
+4. n8n logs a mock notification and posts a signed acknowledgement to `/n8n/ack`; its HTTP nodes retry transient errors up to three times. The acknowledgement uses the separate `N8N_TO_CONVEX_HMAC_SECRET` / `N8N_CONVEX_HMAC_SECRET` secret pair. Convex validates the event ID, attempt number, outcome, and signature before changing state.
+5. A receipt key includes the event ID and attempt number. Duplicate callbacks for one attempt are no-ops; a later retry attempt has its own receipt, so an earlier failed acknowledgement cannot block a later success.
+6. Delivery attempts are capped at five. Backoff is 1, 5, 30, and 120 seconds; a successful HTTP handoff without an acknowledgement is retried after 30 seconds. Requests time out after 10 seconds. A five-minute Convex cron requeues events stuck in `processing` for more than two minutes, or marks them failed at the retry limit. The UI exposes the latest event state to loan participants and admins.
+7. The n8n daily schedule runs at 08:00 UTC and calls signed `POST /n8n/overdue`. Convex selects approved loans whose end date is before the current UTC date, creates one stable reminder event per loan/recipient/day, and caches the batch response for idempotent same-day replay. The batch is capped at 100 reminders. A delayed Convex push is scheduled as a fallback for reminders that remain unacknowledged.
+8. A daily Convex cron removes expired integration receipts in batches of 500. Receipt retention is 30 days. The n8n Error Trigger workflow logs only sanitized workflow/execution metadata; stack traces, bodies, headers, and secrets are not copied into user-visible activity.
 
-The default notifier is a logged mock notification addressed by opaque user and loan IDs. Real email, Slack, or Discord delivery is optional and must use n8n credentials.
+The default notifier is intentionally a mock logger. No email, SMS, Slack, or Discord provider is configured. A real provider must use n8n-managed credentials and a provider-supported idempotency key derived from the stable event ID.
 
 ## Local environments
 

@@ -1,12 +1,6 @@
 import { AuthControls } from "@/components/auth-controls";
+import { Marketplace } from "@/components/marketplace";
 import { SiteHeader } from "@/components/site-header";
-
-const exampleTools = [
-  { name: "Cordless drill", category: "Power tools" },
-  { name: "Garden fork", category: "Garden" },
-  { name: "Camp stove", category: "Camping" },
-  { name: "Stand mixer", category: "Kitchen" },
-];
 
 export default function Home() {
   return (
@@ -16,6 +10,7 @@ export default function Home() {
         <section className="hero">
           <div className="container hero__grid">
             <div className="hero__copy">
+              <p className="eyebrow">A LITTLE MORE NEIGHBORLY</p>
               <h1>Borrow what you need.</h1>
               <p className="lead">Lend what you don’t, with neighbors nearby.</p>
               <AuthControls
@@ -23,36 +18,37 @@ export default function Home() {
                 className="button button--ink"
               />
             </div>
-
-            <div
-              className="catalog stock"
-              data-slot="public-catalog"
-              data-kind="product"
-              data-alt="The live LendLoop public tool catalog"
-            >
+            <div className="catalog stock" aria-label="LendLoop sharing principles">
               <div className="catalog__header">
-                <h2>Neighborhood shelf</h2>
-                <span className="catalog__format">Tool index</span>
+                <h2>Good things go further.</h2>
+                <span className="catalog__format">A shared shelf</span>
               </div>
-              <ul className="catalog__list" aria-label="Example tool catalog">
-                {exampleTools.map((tool) => (
-                  <li className="catalog__row" key={tool.name}>
-                    <span className="catalog__name">{tool.name}</span>
-                    <span className="catalog__category">{tool.category}</span>
-                  </li>
-                ))}
+              <ul className="catalog__list">
+                <li className="catalog__row">
+                  <span className="catalog__name">Borrow thoughtfully</span>
+                  <span className="catalog__category">Use what you need</span>
+                </li>
+                <li className="catalog__row">
+                  <span className="catalog__name">Lend generously</span>
+                  <span className="catalog__category">Share what you can</span>
+                </li>
+                <li className="catalog__row">
+                  <span className="catalog__name">Keep it local</span>
+                  <span className="catalog__category">Build neighbor trust</span>
+                </li>
               </ul>
               <p className="catalog__note">
-                Tool names and categories, with lender details kept private.
+                A neighborhood tool shelf for the things we don’t need to own alone.
               </p>
             </div>
           </div>
         </section>
+        <Marketplace />
       </main>
       <footer className="site-footer">
         <div className="container">
           <span className="site-footer__wordmark">LendLoop</span>
-          <p>A fictional neighborhood tool-lending project.</p>
+          <p>A little more useful, a little more connected.</p>
         </div>
       </footer>
     </>
