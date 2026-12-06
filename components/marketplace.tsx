@@ -310,7 +310,7 @@ export function Marketplace() {
           <div className="panel panel--wide admin-grid__loans">
             <div className="panel__heading"><p className="eyebrow">PLATFORM ACTIVITY</p><h3>All loans</h3></div>
             {adminLoans === undefined ? <Loading /> : adminLoans.length === 0 ? <Empty title="No loan activity yet." detail="All requests will be visible here for authorized admins." /> : (
-              <div className="record-list">{adminLoans.map((request) => <LoanRecord key={request._id} request={{ ...request, toolName: "Loan record" }} role="admin" busy={busy} onReturn={() => performLoanAction(markReturned, request._id, "Loan marked as returned.")} />)}</div>
+              <div className="record-list">{adminLoans.map((request) => <LoanRecord key={request._id} request={request} role="admin" busy={busy} onReturn={() => performLoanAction(markReturned, request._id, "Loan marked as returned.")} />)}</div>
             )}
           </div>
         </div>
