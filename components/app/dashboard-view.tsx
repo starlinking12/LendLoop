@@ -1,9 +1,10 @@
 "use client";
 
 import { useQuery } from "convex/react";
+import Image from "next/image";
 import Link from "next/link";
 import { api } from "../../convex/_generated/api";
-import { categoryName, conditionName, Empty, Loading, PageHead, type LoanRequest } from "./shared";
+import { categories, categoryImages, categoryName, conditionName, Empty, fallbackImage, Loading, type LoanRequest } from "./shared";
 
 type Activity = LoanRequest & { updatedAt: number; side: "borrower" | "lender" };
 
@@ -46,23 +47,52 @@ export function DashboardView() {
 
   return (
     <>
-      <PageHead
-        label="( Your workspace )"
-        title={firstName ? `Welcome back, ${firstName}.` : "Welcome back."}
-        lede="What you have listed, what you have asked for, and who is asking you."
-        actions={
-          <>
+      <section className="dash-hero" aria-labelledby="dash-title">
+        <Image className="dash-hero__img" src="/images/hero-workshop.webp" alt="" fill priority sizes="(max-width: 1200px) 100vw, 1200px" />
+        <div className="dash-hero__copy">
+          <p className="label">( Your workspace )</p>
+          <h1 id="dash-title" className="dash-hero__title">{firstName ? `Welcome back, ${firstName}.` : "Welcome back."}</h1>
+          <p className="dash-hero__lede">What you have listed, what you have asked for, and who is asking you.</p>
+          <div className="dash-hero__actions">
             <Link className="button button--ink" href="/list-tool">List a tool</Link>
-            <Link className="button button--text" href="/marketplace">Browse the marketplace</Link>
-          </>
-        }
-      />
+            <Link className="button dash-hero__ghost" href="/marketplace">Browse the marketplace</Link>
+          </div>
+        </div>
+      </section>
 
       <div className="stat-row" role="group" aria-label="Your numbers">
         <Stat label="Active listings" value={myTools?.length} href="/my-tools" />
         <Stat label="Requests waiting" value={loaded ? myPending.length : undefined} href="/requests" />
         <Stat label="Incoming to answer" value={loaded ? incomingPending.length : undefined} href="/incoming" />
       </div>
+
+      <nav className="quick-tiles" aria-label="Quick actions">
+        {[
+          ["/list-tool", "List a tool", "Put something useful on the shelf", "/images/wrench-hand.webp"],
+          ["/marketplace", "Browse the marketplace", "See what neighbors are lending", "/images/neighbors.webp"],
+          ["/requests", "Your requests", "Follow what you have asked for", "/images/bench-work.webp"],
+        ].map(([href, title, sub, img]) => (
+          <Link className="quick-tile" href={href} key={href}>
+            <Image src={img} alt="" fill sizes="(max-width: 760px) 100vw, 33vw" />
+            <span className="quick-tile__text">
+              <span className="quick-tile__title">{title}</span>
+              <span className="quick-tile__sub">{sub}</span>
+            </span>
+          </Link>
+        ))}
+      </nav>
+
+      <section className="dash-cats" aria-labelledby="dash-cats-title">
+        <h2 className="panel__title" id="dash-cats-title">Browse by category</h2>
+        <div className="dash-cats__row">
+          {categories.filter(([key]) => key !== "all").map(([key, label]) => (
+            <Link className="dash-cat" key={key} href={`/marketplace?category=${key}`}>
+              <Image src={categoryImages[key] ?? fallbackImage} alt="" fill sizes="(max-width: 760px) 40vw, 180px" />
+              <span className="dash-cat__name">{label}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <div className="dash-grid">
         <section className="panel" aria-labelledby="dash-listings">
@@ -75,7 +105,10 @@ export function DashboardView() {
           ) : (
             <div className="record-list">
               {myTools.slice(0, 4).map((tool) => (
-                <article className="record" key={tool._id}>
+                <article className="record record--thumb" key={tool._id}>
+                  <span className="record__thumb">
+                    <Image src={categoryImages[tool.category] ?? fallbackImage} alt="" fill sizes="64px" />
+                  </span>
                   <div className="record__copy">
                     <h3 className="record__title"><Link href={`/tools/${tool._id}`}>{tool.name}</Link></h3>
                     <p>{categoryName(tool.category)} · {conditionName(tool.condition)}</p>
