@@ -27,13 +27,13 @@ Required journeys:
 - Keep local n8n bound to loopback. No production deployment, public tunnel, or live credential changes without explicit approval.
 - Use Node 22/npm. Regenerate Convex generated types after changing exported functions when a configured deployment is available.
 - Preserve Coral design tokens in `app/tokens.css`; no literal colors or font families outside its token block. Run Hallmark design checks after UI changes.
-- Work on `phase-2/convex-marketplace`, not `main`. Do not merge, deploy, or submit without explicit approval.
+- The Phase 1–4 implementation is merged into `main`. Make further changes on a focused branch and use a pull request. Do not deploy or submit without explicit approval.
 
 ## Current repository state
 
 Repository: `starlinking12/LendLoop`  
-Working branch: `phase-2/convex-marketplace`  
-`main` remains untouched.
+Release documentation branch: `docs/release-state-2026-12-06`  
+Implementation is merged into `main` at `2b0aca14340cc0a67a6ef55846b7047c657d273c`.
 
 ### Phase 1 foundation
 - Next.js/TypeScript app shell, Clerk and Convex providers, signed-in user provisioning.
@@ -57,7 +57,7 @@ Working branch: `phase-2/convex-marketplace`
 - Added My Requests, Incoming Requests, lender approve/decline, and mark-returned controls.
 - Added admin views for listings, minimal member directory/trusted-lender status, and all loans.
 - Added responsive marketplace styling using existing Coral tokens.
-- Phase 3 plus Phase 4 latest full CI run passed: [run 47660970156](https://github.com/starlinking12/LendLoop/actions/runs/47660970156), commit `6a8c5cf4293eaa6c0d8863583f220774e6857957`.
+- Phase 3 plus Phase 4 implementation is merged into `main`; latest main CI run [47674434371](https://github.com/starlinking12/LendLoop/actions/runs/47674434371) passed on merge commit `2b0aca14340cc0a67a6ef55846b7047c657d273c`.
 - CI: 63 tests pass across 10 files; coverage is 95.62% statements, 87.94% branches, 97.53% functions, and 97.26% lines. All 6 Playwright checks pass; npm audit reports zero vulnerabilities. Browser automation still tests signed-out shell/responsive behavior only; real Clerk sign-in and authenticated end-to-end flows have not been verified.
 
 ### Phase 4 automation (implemented and CI verified)
@@ -69,8 +69,13 @@ Working branch: `phase-2/convex-marketplace`
 - Added workflow JSON validation script and CI step. Full CI passed, including all 63 unit tests, production build, six Playwright checks, Docker Compose validation, workflow export validation, and zero-vulnerability npm audit.
 - n8n has not been started; imports, activation, HMAC round trip, and real notifications remain unverified. Current notifier only logs mock events.
 
-### Remaining release work
-- Real Clerk sign-in and hosted Convex integration remain unverified.
+### Current release status
+- The implementation is merged into `main`; GitHub Actions CI run [47674434371](https://github.com/starlinking12/LendLoop/actions/runs/47674434371) completed successfully.
+- The Vercel Production deployment for the merge commit failed during prerender because `NEXT_PUBLIC_CONVEX_URL` is missing from the Production environment. `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is also required by the app provider.
+- The Vercel project currently has Preview Clerk configuration, but Clerk has no production instance. Do not copy development Clerk credentials into Production.
+- A production Clerk instance and production Convex deployment have not been provisioned or verified. No custom domain is currently available, so production authentication setup is on hold.
+- Vercel deployment protection remains enabled. Do not disable it just to make a Preview URL public without explicit user approval.
+- Real Clerk sign-in, hosted Convex sessions, live n8n workflow round trips, and external notification delivery remain unverified.
 - Production CSP, rate limiting/abuse controls, production credential management, and deployment remain outstanding.
 
 ## Clerk development configuration checked
@@ -97,7 +102,7 @@ Scoped npm overrides pin patched transitive versions `ws@8.23.0` and `minimatch@
 3. Verify real Clerk development sign-in and hosted Convex only after the environment is configured.
 4. Replace the mock notifier with a real provider only if explicitly approved; keep provider credentials in n8n credentials and use provider idempotency keys.
 5. Complete production CSP, rate limiting, monitoring/alerting, and production secret management.
-6. Merge, deploy, or submit only after explicit approval.
+6. Keep production deployment on hold until production Clerk and Convex configuration can be safely established; merge or submit only after explicit approval.
 
 ## Working preferences
 

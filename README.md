@@ -6,7 +6,7 @@ LendLoop is a neighborhood tool-lending board built with Next.js App Router, Typ
 
 ## Current status
 
-Phases 1–4 are implemented on `phase-2/convex-marketplace` and passed full GitHub Actions verification: [run 47660970156](https://github.com/starlinking12/LendLoop/actions/runs/47660970156). The run passed 63 unit tests, all six Playwright checks, the production build, Docker Compose validation, n8n workflow export validation, and npm audit with zero vulnerabilities. This is not yet a production deployment. This is not yet a production deployment.
+Phases 1–4 are merged into `main` (merge commit `2b0aca14340cc0a67a6ef55846b7047c657d273c`). The latest GitHub Actions CI run on `main`, [run 47674434371](https://github.com/starlinking12/LendLoop/actions/runs/47674434371), completed successfully. This verifies the automated checks in CI; it does **not** mean the application is production-deployed. The current Vercel Production deployment is blocked because required Production environment variables are not configured, and production Clerk/Convex authentication has not been verified.
 
 Implemented:
 - Live, privacy-minimal public catalog and category filtering
@@ -162,4 +162,4 @@ Playwright uses explicitly non-secret placeholder Clerk values to test unsigned 
 
 ## Repository status
 
-Work remains on `phase-2/convex-marketplace`; `main` is not modified. Environment files, local Convex state, n8n data, test artifacts, and build output are ignored. No deployment or assignment submission has occurred.
+The Phase 1–4 implementation is merged into `main`. Release configuration and live-service verification remain outstanding; do not describe the app as production-ready. Environment files, local Convex state, n8n data, test artifacts, and build output are ignored.
