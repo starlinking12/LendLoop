@@ -49,6 +49,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <ClerkProvider
       publishableKey={clerkPublishableKey}
+      // The sign-in UI bundle (~45 KB) is only needed when the modal opens.
+      prefetchUI={false}
       signInFallbackRedirectUrl="/dashboard"
       signUpFallbackRedirectUrl="/dashboard"
       appearance={{
@@ -65,9 +67,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
           colorModalBackdrop: "rgba(8, 8, 7, 0.55)",
           borderRadius: "14px",
           fontFamily:
-            '"General Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+            'var(--font-general-sans), "General Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
           fontFamilyButtons:
-            '"General Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+            'var(--font-general-sans), "General Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
         },
         elements: {
           cardBox: {

@@ -102,7 +102,7 @@
   --rule-hair: 1px;
 
   /* Type families */
-  --font-display: "General Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-general-sans), "General Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-body: var(--font-display);
   --font-outlier: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, monospace;
   --tracking-display: -0.045em;
