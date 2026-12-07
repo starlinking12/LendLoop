@@ -56,29 +56,37 @@ if (convexUrl) {
 // functions cannot be pushed without it. Set it from the public Clerk key.
 // Production deployments use the project's configured environment variables;
 // production deploy keys do not have permission to change them.
-if (
-  convexUrl &&
-  process.env.CONVEX_DEPLOY_KEY &&
-  process.env.VERCEL_ENV === "preview"
-) {
+if (convexUrl && process.env.CONVEX_DEPLOY_KEY) {
   const issuer = clerkIssuerFromPublishableKey(publishableKey);
-  const deployment = new URL(convexUrl).hostname.split(".")[0];
   if (!issuer) {
     console.error(
       "[LendLoop] Could not derive the Clerk issuer from NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY.",
     );
     process.exit(1);
   }
-  console.log(`[LendLoop] Setting CLERK_JWT_ISSUER_DOMAIN on ${deployment}.`);
-  run("npx", [
-    "convex",
-    "env",
-    "set",
-    "CLERK_JWT_ISSUER_DOMAIN",
-    issuer,
-    "--deployment",
-    deployment,
-  ]);
+  if (process.env.VERCEL_ENV === "preview") {
+    const deployment = new URL(convexUrl).hostname.split(".")[0];
+    console.log(`[LendLoop] Setting CLERK_JWT_ISSUER_DOMAIN on ${deployment}.`);
+    run("npx", [
+      "convex",
+      "env",
+      "set",
+      "CLERK_JWT_ISSUER_DOMAIN",
+      issuer,
+      "--deployment",
+      deployment,
+    ]);
+  } else if (process.env.VERCEL_ENV === "production") {
+    console.log("[LendLoop] Setting CLERK_JWT_ISSUER_DOMAIN for production.");
+    run("npx", [
+      "convex",
+      "env",
+      "set",
+      "CLERK_JWT_ISSUER_DOMAIN",
+      issuer,
+      "--prod",
+    ]);
+  }
 }
 
 const result = spawnSync("npx", ["next", "build"], { stdio: "inherit" });
