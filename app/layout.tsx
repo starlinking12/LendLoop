@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { AppProviders } from "@/components/app-providers";
 import { MotionRoot } from "@/components/motion";
+import { WebVitals } from "@/components/web-vitals";
 import localFont from "next/font/local";
 import "./globals.css";
 
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <AppProviders>{children}</AppProviders>
         <MotionRoot />
+        <WebVitals />
       </body>
     </html>
   );

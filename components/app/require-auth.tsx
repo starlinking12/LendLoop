@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
+import { useAuth } from "../auth";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { AuthControls } from "../auth-controls";

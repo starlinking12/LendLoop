@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({
   ensure: vi.fn(),
 }));
 
-vi.mock("@clerk/nextjs", () => ({
+vi.mock("@/components/auth", () => ({
   useAuth: () => state.clerk,
 }));
 

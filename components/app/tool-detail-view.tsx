@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
+import { useAuth } from "../auth";
 import { useQuery } from "convex/react";
 import Image from "next/image";
 import { blurFor } from "../image-blur";

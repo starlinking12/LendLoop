@@ -16,3 +16,10 @@ This is a forward-looking note, not a claim that LendLoop is deployed or product
 - **Accessibility and UX:** repeat keyboard, screen-reader, reduced-motion, slow-network, and real-device checks with production authentication and realistic empty/error states.
 - **Operational verification:** run the complete CI suite, real-service staging journeys, scheduled reminder recovery, secret rotation, restore drills, and a final security review before public release.
 - **Test artifacts:** redact or disable traces, videos, and screenshots for real authenticated journeys unless their retention and access controls are explicitly reviewed. CI failure artifacts must not contain session cookies, tokens, authorization headers, or personal data.
+
+## Performance and real-user timing
+
+- Clerk is loaded on demand (`components/auth.tsx`). Session pages, visitors with a Clerk session cookie or redirect marker, and clicks on "Sign in" load it at once; everyone else gets it about 2.5 s after the page finished loading. Public pages therefore no longer pay for Clerk's ~350 KB and its sequential round trips before first paint. If a visitor's cookie hint is missed, the idle warm-up still loads Clerk and the session appears a moment later.
+- `/speed` measures the visitor's connection to the site edge, the London function, Convex and Clerk, plus download speed, and shows the numbers on screen. It also sends them (numbers, country only) to `/api/vitals`.
+- Every page view sends Web Vitals (TTFB, FCP, LCP, CLS, INP, load, Clerk-ready time, connection hints) to `/api/vitals` when the page is hidden. The route logs one line per report starting with `[LendLoop vitals]` (Vercel runtime logs). Nothing else is stored; no IP, city or user id.
+- Benchmark: `node scripts/perf-bench.mjs <url> / 3` runs Chrome throttled to 200 KB/s, 300 ms latency, 4x CPU.

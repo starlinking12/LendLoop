@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
+import { useAuth } from "./auth";
 import { useConvexAuth, useMutation } from "convex/react";
 import {
   createContext,

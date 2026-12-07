@@ -9,7 +9,7 @@ const authState = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@clerk/nextjs", () => ({
+vi.mock("@/components/auth", () => ({
   useAuth: () => authState.current,
   SignInButton: ({
     children,
