@@ -92,6 +92,23 @@ describe("user provisioning", () => {
     expect(viewer).not.toHaveProperty("clerkId");
   });
 
+  it("keeps the stored display name when the identity no longer carries one", async () => {
+    const t = convexTest(schema, modules);
+    const named = t.withIdentity({ subject: "user_named_123", name: "Ada" });
+    await named.mutation(api.users.ensureCurrentUser, {});
+
+    const withoutName = t.withIdentity({ subject: "user_named_123" });
+    expect(
+      await withoutName.mutation(api.users.ensureCurrentUser, {}),
+    ).toMatchObject({ displayName: "Ada" });
+
+    const stored = await t.run(async (ctx) =>
+      ctx.db.query("users").collect(),
+    );
+    expect(stored).toHaveLength(1);
+    expect(stored[0].displayName).toBe("Ada");
+  });
+
   it("reconciles display name and allowlist role on later provisioning", async () => {
     const t = convexTest(schema, modules);
     const initialIdentity = t.withIdentity({

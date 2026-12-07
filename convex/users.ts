@@ -50,13 +50,14 @@ export const ensureCurrentUser = mutation({
       return toViewer(created);
     }
 
-    if (
-      existing.role !== role ||
-      existing.displayName !== displayName
-    ) {
+    // A missing identity name must not wipe a name stored earlier: patching
+    // `displayName: undefined` would delete the field.
+    const displayNameChanged =
+      displayName !== undefined && existing.displayName !== displayName;
+    if (existing.role !== role || displayNameChanged) {
       await ctx.db.patch(existing._id, {
         role,
-        displayName,
+        ...(displayNameChanged ? { displayName } : {}),
         updatedAt: now,
       });
       const updated = await ctx.db.get(existing._id);
