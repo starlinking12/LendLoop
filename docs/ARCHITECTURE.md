@@ -4,6 +4,23 @@
 
 Phase 1 established the application shell and authentication plumbing. Phase 2 implements the Convex catalog, listing operations, borrow lifecycle, ownership enforcement, and admin controls. Phase 3 connects public and authenticated marketplace journeys to those functions. Phase 4 implements signed n8n lifecycle notifications, daily overdue reminders, replay receipts, retries, and activity visibility. Live n8n execution remains to be verified.
 
+## Routes
+
+| Route | Access | Purpose |
+| --- | --- | --- |
+| `/` | Public | Landing page with a shelf preview that links to the marketplace |
+| `/marketplace` | Public | Browse the shelf; the category filter lives in `?category=` |
+| `/tools/[id]` | Public | One tool, same minimal projection as the catalog (`tools.getPublic`) |
+| `/dashboard` | Signed in | Welcome, counts, listings, pending and incoming requests, recent activity |
+| `/list-tool` | Signed in | Create a listing, or edit one with `?edit=<id>` |
+| `/my-tools` | Signed in | Manage your listings |
+| `/requests` | Signed in | Your borrowing requests |
+| `/incoming` | Signed in | Requests for your tools: approve, decline, mark returned |
+| `/profile` | Signed in | Your profile |
+| `/admin` | Admins | Members, listings, all loans |
+
+All routes except `/` share the `app/(workspace)` layout (header, workspace navigation, query error boundary). Signed-in pages are wrapped in `RequireAuth`, which never redirects: a signed-out visitor sees an in-place sign-in prompt, and private queries only mount after `useUserSession()` reports the Convex user record is ready. Clerk sends users to `/dashboard` after sign-in or sign-up. The admin page checks the role only to avoid showing an empty page; Convex enforces admin access on every call.
+
 ## System context
 
 ```mermaid

@@ -45,6 +45,26 @@ describe("public tool catalog and listing ownership", () => {
     expect(publicTools[0]).not.toHaveProperty("condition");
   });
 
+  it("returns a single public tool with the same minimal projection", async () => {
+    const t = convexTest(schema, modules);
+    const ownerId = await createUser(t, "owner");
+    const { liveId, removedId } = await t.run(async (ctx) => ({
+      liveId: await ctx.db.insert("tools", {
+        ownerId, name: "Ladder", category: "diy", condition: "good",
+        description: "Private notes", createdAt: 1, updatedAt: 1,
+      }),
+      removedId: await ctx.db.insert("tools", {
+        ownerId, name: "Gone", category: "diy", condition: "good",
+        description: "", removedAt: 2, createdAt: 1, updatedAt: 2,
+      }),
+    }));
+
+    const tool = await t.query(api.tools.getPublic, { toolId: liveId });
+    expect(tool).toEqual({ toolId: liveId, name: "Ladder", category: "diy" });
+    await expect(t.query(api.tools.getPublic, { toolId: removedId })).resolves.toBeNull();
+    await expect(t.query(api.tools.getPublic, { toolId: "not-a-real-id" })).resolves.toBeNull();
+  });
+
   it("filters the public catalog by a validated category", async () => {
     const t = convexTest(schema, modules);
     const ownerId = await createUser(t, "owner");

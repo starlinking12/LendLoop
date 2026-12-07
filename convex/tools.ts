@@ -62,6 +62,23 @@ export const listPublic = query({
   },
 });
 
+export const getPublic = query({
+  args: { toolId: v.string() },
+  handler: async (ctx, args) => {
+    // Accept any string so a malformed URL segment resolves to "not found"
+    // instead of a validation error. Same minimal projection as listPublic.
+    const id = ctx.db.normalizeId("tools", args.toolId);
+    if (!id) return null;
+    const tool = await ctx.db.get(id);
+    if (!tool || tool.removedAt !== undefined) return null;
+    return {
+      toolId: tool._id,
+      name: tool.name,
+      category: tool.category,
+    };
+  },
+});
+
 export const listAllForAdmin = query({
   args: {},
   handler: async (ctx) => {

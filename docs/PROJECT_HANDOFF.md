@@ -27,13 +27,12 @@ Required journeys:
 - Keep local n8n bound to loopback. No production deployment, public tunnel, or live credential changes without explicit approval.
 - Use Node 22/npm. Regenerate Convex generated types after changing exported functions when a configured deployment is available.
 - Preserve Coral design tokens in `app/tokens.css`; no literal colors or font families outside its token block. Run Hallmark design checks after UI changes.
-- Work on `phase-2/convex-marketplace`, not `main`. Do not merge, deploy, or submit without explicit approval.
+- Branch from `main`; `phase-2/convex-marketplace` is old history already merged into `main`. Do not push to `main`, merge, deploy, or submit without explicit approval.
 
 ## Current repository state
 
 Repository: `starlinking12/LendLoop`  
-Working branch: `phase-2/convex-marketplace`  
-`main` remains untouched.
+Default branch: `main` (contains Phases 1 to 4 and PRs #10 to #17). The multipage workspace lives on `feat/multipage-dashboard` until reviewed.
 
 ### Phase 1 foundation
 - Next.js/TypeScript app shell, Clerk and Convex providers, signed-in user provisioning.

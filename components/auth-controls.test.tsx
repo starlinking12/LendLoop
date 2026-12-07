@@ -11,7 +11,19 @@ const authState = vi.hoisted(() => ({
 
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => authState.current,
-  SignInButton: ({ children }: { children: React.ReactNode }) => children,
+  SignInButton: ({
+    children,
+    forceRedirectUrl,
+    signUpForceRedirectUrl,
+  }: {
+    children: React.ReactNode;
+    forceRedirectUrl?: string;
+    signUpForceRedirectUrl?: string;
+  }) => (
+    <span data-in={forceRedirectUrl} data-up={signUpForceRedirectUrl}>
+      {children}
+    </span>
+  ),
   UserButton: () => <div>Account menu</div>,
 }));
 
@@ -45,5 +57,20 @@ describe("AuthControls", () => {
 
     expect(screen.getByText("Account menu")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
+  });
+
+  it("sends users to the dashboard after sign-in or sign-up by default", () => {
+    render(<AuthControls />);
+
+    const wrapper = screen.getByRole("button", { name: "Sign in" }).parentElement;
+    expect(wrapper).toHaveAttribute("data-in", "/dashboard");
+    expect(wrapper).toHaveAttribute("data-up", "/dashboard");
+  });
+
+  it("can return the user to a specific page", () => {
+    render(<AuthControls redirectUrl="/requests" />);
+
+    expect(screen.getByRole("button", { name: "Sign in" }).parentElement)
+      .toHaveAttribute("data-in", "/requests");
   });
 });
