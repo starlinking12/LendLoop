@@ -54,7 +54,13 @@ if (convexUrl) {
 
 // Brand-new Convex preview deployments do not inherit the Clerk issuer, and the
 // functions cannot be pushed without it. Set it from the public Clerk key.
-if (convexUrl && process.env.CONVEX_DEPLOY_KEY) {
+// Production deployments use the project's configured environment variables;
+// production deploy keys do not have permission to change them.
+if (
+  convexUrl &&
+  process.env.CONVEX_DEPLOY_KEY &&
+  process.env.VERCEL_ENV === "preview"
+) {
   const issuer = clerkIssuerFromPublishableKey(publishableKey);
   const deployment = new URL(convexUrl).hostname.split(".")[0];
   if (!issuer) {
