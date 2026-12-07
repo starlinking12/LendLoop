@@ -257,3 +257,39 @@
     display: none;
   }
 }
+
+
+/* App Router recovery screens use the approved Coral design tokens. */
+.runtime-error {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-lg);
+  background: var(--color-desk);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+
+.runtime-error__content {
+  width: min(100%, 440px);
+}
+
+.runtime-error__brand {
+  margin: 0 0 var(--space-sm);
+  color: var(--color-accent-2);
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+}
+
+.runtime-error__title {
+  margin: 0 0 var(--space-sm);
+  font-size: var(--text-section);
+  line-height: 1.08;
+}
+
+.runtime-error__message {
+  margin: 0 0 var(--space-lg);
+  color: var(--color-muted);
+  line-height: 1.6;
+}

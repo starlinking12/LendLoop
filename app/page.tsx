@@ -1,5 +1,6 @@
 import { AuthControls } from "@/components/auth-controls";
 import { Marketplace } from "@/components/marketplace";
+import { QueryErrorBoundary } from "@/components/query-error-boundary";
 import { SiteHeader } from "@/components/site-header";
 
 export default function Home() {
@@ -43,7 +44,13 @@ export default function Home() {
             </div>
           </div>
         </section>
-        <Marketplace />
+        <QueryErrorBoundary
+          context="marketplace"
+          title="The shelf didn’t load this time."
+          detail="We couldn’t reach the LendLoop service. Your account and listings are safe. Check your connection, then try again."
+        >
+          <Marketplace />
+        </QueryErrorBoundary>
       </main>
       <footer className="site-footer">
         <div className="container">
