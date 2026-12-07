@@ -49,8 +49,6 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <ClerkProvider
       publishableKey={clerkPublishableKey}
-      // The sign-in UI bundle (~45 KB) is only needed when the modal opens.
-      prefetchUI={false}
       signInFallbackRedirectUrl="/dashboard"
       signUpFallbackRedirectUrl="/dashboard"
       appearance={{
