@@ -72,12 +72,14 @@ export function UserProvisioner({ children }: { children: ReactNode }) {
   let status: UserSessionStatus;
   if (!signedIn || !userId) {
     status = "signed-out";
+  } else if (convexAuthLoading || !isAuthenticated) {
+    // Even a previously provisioned user must wait for a validated Convex
+    // token after signing in again; a Clerk session alone is not enough.
+    status = "connecting";
   } else if (readyFor === userId) {
     status = "ready";
   } else if (failedFor === userId) {
     status = "error";
-  } else if (convexAuthLoading || !isAuthenticated) {
-    status = "connecting";
   } else {
     status = "provisioning";
   }

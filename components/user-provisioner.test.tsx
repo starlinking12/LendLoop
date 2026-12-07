@@ -157,6 +157,44 @@ describe("UserProvisioner", () => {
     await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("ready"));
   });
 
+  it("does not report ready after re-sign-in until Convex auth returns", async () => {
+    signedIn("user_same");
+    state.ensure.mockResolvedValue({ role: "user" });
+
+    const { rerender } = renderProvider();
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("ready"));
+
+    state.clerk = { isLoaded: true, isSignedIn: false, userId: null };
+    state.convex = { isLoading: false, isAuthenticated: false };
+    rerender(
+      <UserProvisioner>
+        <Status />
+      </UserProvisioner>,
+    );
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("signed-out"));
+
+    state.clerk = { isLoaded: true, isSignedIn: true, userId: "user_same" };
+    state.convex = { isLoading: true, isAuthenticated: false };
+    rerender(
+      <UserProvisioner>
+        <Status />
+      </UserProvisioner>,
+    );
+
+    expect(screen.getByTestId("status")).toHaveTextContent("connecting");
+    expect(screen.getByTestId("ready")).toHaveTextContent("false");
+
+    state.convex = { isLoading: false, isAuthenticated: true };
+    rerender(
+      <UserProvisioner>
+        <Status />
+      </UserProvisioner>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("ready"));
+    expect(state.ensure).toHaveBeenCalledTimes(1);
+  });
+
   it("marks a stuck connection as stalled instead of loading forever", async () => {
     vi.useFakeTimers();
     signedIn();
