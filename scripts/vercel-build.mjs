@@ -3,7 +3,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const isVercelPreview = process.env.VERCEL_ENV === "preview";
+const vercelEnvironment = process.env.VERCEL_ENV;
+const isVercelDeployment =
+  vercelEnvironment === "preview" || vercelEnvironment === "production";
 const deployKey = process.env.CONVEX_DEPLOY_KEY;
 
 function run(command, args) {
@@ -12,25 +14,27 @@ function run(command, args) {
     console.error(result.error);
     process.exit(1);
   }
-  process.exitCode = result.status ?? 1;
   if (result.status !== 0) {
     process.exit(result.status ?? 1);
   }
 }
 
-if (isVercelPreview) {
-  // A preview must never point at a stale or empty Convex deployment. Deploy
-  // the branch's functions and let Convex inject the matching URL into the
-  // Next.js build.
+if (isVercelDeployment) {
+  // A deployment must never point at a stale or empty Convex deployment.
+  // Deploy this commit's functions and let Convex inject the matching URL
+  // into the Next.js build (a per-branch backend on previews, the project
+  // production backend on production).
   if (!deployKey) {
     console.error(
-      "[LendLoop] CONVEX_DEPLOY_KEY is required for Vercel preview builds. " +
-        "Refusing to build a preview that cannot reach its own backend.",
+      `[LendLoop] CONVEX_DEPLOY_KEY is required for Vercel ${vercelEnvironment} builds. ` +
+        "Refusing to build a deployment that cannot reach its own backend.",
     );
     process.exit(1);
   }
 
-  console.log("[LendLoop] Deploying Convex functions for this preview build.");
+  console.log(
+    `[LendLoop] Deploying Convex functions for this ${vercelEnvironment} build.`,
+  );
   run("npx", [
     "convex",
     "deploy",
@@ -57,7 +61,6 @@ if (isVercelPreview) {
   console.log(`[LendLoop] Verifying required Convex functions on ${convexUrl}`);
   run("node", ["scripts/smoke-convex.mjs", convexUrl]);
 } else {
-  // Production intentionally keeps the plain build until a Convex production
-  // deployment is explicitly approved. CI and local builds also take this path.
+  // Local development, CI and other hosts keep the plain Next.js build.
   run("npm", ["run", "build:next"]);
 }
