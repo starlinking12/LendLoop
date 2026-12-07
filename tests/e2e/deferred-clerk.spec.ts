@@ -11,6 +11,7 @@ test.describe("deferred Clerk", () => {
     const signIn = page.getByRole("button", { name: "Sign in to lend or borrow" });
     await expect(signIn).toBeVisible();
     await expect(signIn).toBeEnabled();
+    await page.waitForTimeout(3500);
     expect(clerkRequests).toEqual([]);
   });
 

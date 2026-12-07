@@ -70,8 +70,8 @@ export function SpeedCheck() {
     setState("running");
     const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
     const host = clerkHost(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
-    const edgeRtt = (await timeRequests(() => `/icon.svg?r=${Math.random()}`, {})) ?? 0;
-    const originRtt = (await timeRequests(() => `/api/ping?r=${Math.random()}`, {})) ?? 0;
+    const edgeRtt = (await timeRequests(() => "/icon.svg", {})) ?? 0;
+    const originRtt = (await timeRequests(() => "/api/ping", {})) ?? 0;
     const convexRtt = convexUrl
       ? await timeRequests(() => `${convexUrl}/version?r=${Math.random()}`, { mode: "no-cors" })
       : null;

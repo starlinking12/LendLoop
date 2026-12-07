@@ -13,11 +13,6 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  experimental: {
-    // Put the (small) critical CSS in the HTML: one less round trip before
-    // first paint, which is what dominates on a high-latency link.
-    inlineCss: true,
-  },
   images: {
     // Optimized images never change for a given URL; let browsers and the CDN
     // keep them for a year instead of revalidating on every visit.

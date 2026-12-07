@@ -30,8 +30,8 @@ import {
  *    cookie / Clerk redirect marker says the visitor may be signed in;
  *  - when the visitor goes for "Sign in" (a pointer, touch or focus on the
  *    button warms it up first);
- *  - otherwise quietly, a couple of seconds after the page finished loading,
- *    so it never competes with the page's own first paint.
+ *  - otherwise only when a visitor focuses, hovers, touches or clicks a sign-in
+ *    control. Visitors who do not need authentication never download Clerk.
  *
  * Components keep the same hook shapes as @clerk/nextjs (useAuth, useUser,
  * useClerk, SignInButton, UserButton).
@@ -127,24 +127,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const mountRuntime = Boolean(publishableKey) && (blocking || warmed);
 
   const warm = useCallback(() => setWarmed(true), []);
-
-  // Quiet warm-up once the page itself is done.
-  useEffect(() => {
-    if (warmed) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const schedule = () => {
-      timer = setTimeout(() => {
-        const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 0));
-        idle(() => setWarmed(true));
-      }, 2500);
-    };
-    if (document.readyState === "complete") schedule();
-    else window.addEventListener("load", schedule, { once: true });
-    return () => {
-      window.removeEventListener("load", schedule);
-      if (timer) clearTimeout(timer);
-    };
-  }, [warmed]);
 
   const onState = useCallback((next: ClerkSnapshot) => {
     if (next.loaded && performance.getEntriesByName("ll-clerk-ready").length === 0) {
