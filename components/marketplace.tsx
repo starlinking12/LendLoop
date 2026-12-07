@@ -2,6 +2,7 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
+import Image from "next/image";
 import { useMemo, useState, type FormEvent } from "react";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
@@ -27,6 +28,17 @@ const conditions = [
   ["well-used", "Well used"],
 ] as const;
 
+const categoryImages: Record<string, string> = {
+  "power-tools": "/images/category-power.webp",
+  garden: "/images/category-garden.webp",
+  kitchen: "/images/category-kitchen.webp",
+  camping: "/images/category-camping.webp",
+  diy: "/images/category-diy.webp",
+  other: "/images/category-other.webp",
+};
+
+const fallbackImage = "/images/bench-work.webp";
+
 type Category = (typeof categories)[number][0];
 type Condition = (typeof conditions)[number][0];
 type Section = "browse" | "listings" | "requests" | "incoming" | "admin";
@@ -37,7 +49,9 @@ const conditionName = (value: string) =>
   conditions.find(([key]) => key === value)?.[1] ?? value;
 const dateToday = () => new Date().toISOString().slice(0, 10);
 const errorMessage = (error: unknown) =>
-  error instanceof Error ? error.message.replace(/^Uncaught Error: /, "") : "Something went wrong. Please try again.";
+  error instanceof Error
+    ? error.message.replace(/^Uncaught Error: /, "")
+    : "Something went wrong. Please try again.";
 
 export function Marketplace() {
   const { isLoaded, isSignedIn } = useAuth();
@@ -186,193 +200,261 @@ export function Marketplace() {
   ];
 
   return (
-    <section className="marketplace container" aria-label="LendLoop marketplace">
-      <div className="marketplace__intro">
-        <div>
-          <p className="eyebrow">THE NEIGHBORHOOD SHELF</p>
-          <h2>Good tools. Shared locally.</h2>
-          <p className="marketplace__lede">Find what you need for the next project, or put a useful tool back into circulation.</p>
-        </div>
-        <span className="marketplace__live"><span aria-hidden="true" /> Live catalog</span>
-      </div>
-
-      <nav className="marketplace__tabs" aria-label="Marketplace sections">
-        {tabs.map((tab) => (
-          <button
-            className={activeSection === tab.id ? "marketplace__tab is-active" : "marketplace__tab"}
-            key={tab.id}
-            type="button"
-            aria-current={activeSection === tab.id ? "page" : undefined}
-            onClick={() => { setSection(tab.id); setError(""); setNotice(""); }}
-          >
-            {tab.label}
-            {tab.count !== undefined && <span className="marketplace__count">{tab.count}</span>}
-          </button>
-        ))}
-      </nav>
-
-      {(notice || error) && (
-        <div className={error ? "marketplace__feedback is-error" : "marketplace__feedback"} role={error ? "alert" : "status"}>
-          <span>{error || notice}</span>
-          <button type="button" onClick={() => { setError(""); setNotice(""); }} aria-label="Dismiss message">×</button>
-        </div>
-      )}
-
-      {activeSection !== "browse" && signedIn && !isReady && (
-        <AccountSetup status={sessionStatus} stalled={stalled} onRetry={retry} />
-      )}
-
-      {activeSection === "browse" && (
-        <div className="marketplace__content">
-          <div className="marketplace__toolbar">
+    <section className="shelf" id="shelf" aria-label="LendLoop marketplace">
+      <div className="container">
+        <header className="shelf__head">
+          <p className="label">( The live shelf )</p>
+          <div className="shelf__title-row">
+            <h2 className="shelf__title">
+              Good tools,
+              <br />
+              <span className="dim">close to home.</span>
+            </h2>
             <div>
-              <h3>Available tools</h3>
-              <p>Browse the public shelf. Lender details stay private until a request is made.</p>
+              <p className="shelf__lede">
+                Find what you need for the next project — or put a useful tool
+                back into circulation.
+              </p>
+              <span className="live-pill" style={{ marginTop: 14 }}>
+                <i aria-hidden="true" />
+                {publicTools === undefined
+                  ? "Live catalog"
+                  : `${publicTools.length} on the shelf`}
+              </span>
             </div>
-            <label className="field field--filter">
-              <span>Category</span>
-              <select value={category} onChange={(event) => setCategory(event.target.value as Category)}>
-                {categories.map(([key, label]) => <option value={key} key={key}>{label}</option>)}
-              </select>
-            </label>
           </div>
-          {publicTools === undefined ? <Loading /> : publicTools.length === 0 ? (
-            <Empty title="The shelf is waiting for its first tool." detail="When neighbors list something, it will appear here." />
-          ) : (
-            <div className="tool-grid">
-              {publicTools.map((tool) => (
-                <article className="tool-card" key={tool.toolId}>
-                  <div className="tool-card__topline"><span>{categoryName(tool.category)}</span><span>LOANABLE</span></div>
-                  <div className="tool-card__illustration" aria-hidden="true">
-                    <svg viewBox="0 0 160 112" fill="none">
-                      <path d="M27 74.5 67.5 34l14 14-40.5 40.5L27 74.5Z" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/>
-                      <path d="m67.5 34 10-10a9.9 9.9 0 0 1 14 14l-10 10M41 88.5l-7 7a8 8 0 0 1-11-11l7-7" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/>
-                      <path d="M92 79h40M101 65h31M111 51h21" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/>
-                      <circle cx="113" cy="80" r="4" fill="currentColor"/>
-                    </svg>
-                  </div>
-                  <div className="tool-card__body">
-                    <h4>{tool.name}</h4>
-                    <p>Shared by a neighbor</p>
-                    {signedIn ? (
-                      isReady ? (
-                        <button className="button button--ink tool-card__action" type="button" onClick={() => { setRequestTool(tool.toolId); setStartDate(dateToday()); setEndDate(dateToday()); }}>
-                          Request this tool <span aria-hidden="true">↗</span>
-                        </button>
-                      ) : (
-                        <p className="tool-card__signin">Setting up your account…</p>
-                      )
-                    ) : <p className="tool-card__signin">Sign in to request a loan.</p>}
-                  </div>
-                </article>
+        </header>
+
+        {activeSection === "browse" && (
+          <div className="category-grid" aria-label="Browse by category">
+            {categories
+              .filter(([key]) => key !== "all")
+              .map(([key, label], index) => (
+                <button
+                  className="category-card"
+                  key={key}
+                  type="button"
+                  aria-pressed={category === key}
+                  onClick={() =>
+                    setCategory(category === key ? "all" : key)
+                  }
+                >
+                  <Image
+                    src={categoryImages[key] ?? fallbackImage}
+                    alt=""
+                    fill
+                    sizes="(max-width: 760px) 50vw, 33vw"
+                  />
+                  <span className="category-card__index">
+                    (0{index + 1})
+                  </span>
+                  <span className="category-card__name">
+                    {label}
+                    <span aria-hidden="true">↗</span>
+                  </span>
+                </button>
               ))}
-            </div>
-          )}
-        </div>
-      )}
+          </div>
+        )}
 
-      {activeSection === "listings" && signedIn && isReady && (
-        <div className="marketplace__split">
-          <form className="panel listing-form" onSubmit={submitTool}>
-            <div className="panel__heading"><p className="eyebrow">{editingId ? "EDIT YOUR LISTING" : "GIVE A TOOL A SECOND LIFE"}</p><h3>{editingId ? "Update listing" : "List a tool"}</h3></div>
-            <label className="field"><span>Tool name</span><input required minLength={2} maxLength={80} value={toolName} onChange={(event) => setToolName(event.target.value)} placeholder="e.g. Cordless drill" /></label>
-            <div className="field-row">
-              <label className="field"><span>Category</span><select value={toolCategory} onChange={(event) => setToolCategory(event.target.value as Exclude<Category, "all">)}>{categories.filter(([key]) => key !== "all").map(([key, label]) => <option value={key} key={key}>{label}</option>)}</select></label>
-              <label className="field"><span>Condition</span><select value={condition} onChange={(event) => setCondition(event.target.value as Condition)}>{conditions.map(([key, label]) => <option value={key} key={key}>{label}</option>)}</select></label>
+        {(signedIn || viewer?.role === "admin") && (
+          <nav className="marketplace__tabs" aria-label="Marketplace sections">
+            {tabs.map((tab) => (
+              <button
+                className={activeSection === tab.id ? "marketplace__tab is-active" : "marketplace__tab"}
+                key={tab.id}
+                type="button"
+                aria-current={activeSection === tab.id ? "page" : undefined}
+                onClick={() => { setSection(tab.id); setError(""); setNotice(""); }}
+              >
+                {tab.label}
+                {tab.count !== undefined && <span className="marketplace__count">{tab.count}</span>}
+              </button>
+            ))}
+          </nav>
+        )}
+
+        {(notice || error) && (
+          <div className={error ? "marketplace__feedback is-error" : "marketplace__feedback"} role={error ? "alert" : "status"}>
+            <span>{error || notice}</span>
+            <button type="button" onClick={() => { setError(""); setNotice(""); }} aria-label="Dismiss message">×</button>
+          </div>
+        )}
+
+        {activeSection !== "browse" && signedIn && !isReady && (
+          <AccountSetup status={sessionStatus} stalled={stalled} onRetry={retry} />
+        )}
+
+        {activeSection === "browse" && (
+          <div className="marketplace__content">
+            <div className="shelf__toolbar">
+              <div>
+                <h3>Available tools</h3>
+                <p>Browse the public shelf. Lender details stay private until a request is made.</p>
+              </div>
+              <label className="field field--filter">
+                <span>Category</span>
+                <select value={category} onChange={(event) => setCategory(event.target.value as Category)}>
+                  {categories.map(([key, label]) => <option value={key} key={key}>{label}</option>)}
+                </select>
+              </label>
             </div>
-            <label className="field"><span>Description <small>Optional</small></span><textarea maxLength={500} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="A few helpful details about the tool…" /></label>
-            <div className="listing-form__actions">
-              <button className="button button--ink" type="submit" disabled={busy}>{busy ? "Saving…" : editingId ? "Save changes" : "Publish listing"}</button>
-              {editingId && <button className="button button--text" type="button" onClick={resetForm}>Cancel edit</button>}
-            </div>
-          </form>
-          <div className="panel panel--list">
-            <div className="panel__heading"><p className="eyebrow">YOUR CONTRIBUTION</p><h3>My listings <span className="heading-count">{myTools?.length ?? 0}</span></h3></div>
-            {myTools === undefined ? <Loading /> : myTools.length === 0 ? <Empty title="Your shelf is empty." detail="List a tool to let someone nearby borrow it." /> : (
-              <div className="record-list">
-                {myTools.map((tool) => <article className="record" key={tool._id}>
-                  <div className="record__copy"><h4>{tool.name}</h4><p>{categoryName(tool.category)} · {conditionName(tool.condition)}</p><span>{tool.description || "No description added"}</span></div>
-                  <div className="record__actions">
-                    <button className="text-action" type="button" onClick={() => editTool(tool)}>Edit</button>
-                    <button className="text-action text-action--danger" type="button" disabled={busy} onClick={() => { if (window.confirm("Remove this listing? It cannot be removed while a request is pending or a loan is approved.")) void runAction(() => removeTool({ toolId: tool._id }), "Listing removed from the public shelf."); }}>Remove</button>
-                  </div>
-                </article>)}
+            {publicTools === undefined ? <Loading /> : publicTools.length === 0 ? (
+              <div className="empty-shelf">
+                <div className="empty-shelf__media">
+                  <Image
+                    src="/images/bench-work.webp"
+                    alt=""
+                    fill
+                    sizes="(max-width: 640px) 100vw, 40vw"
+                  />
+                </div>
+                <div className="empty-shelf__body">
+                  <p className="label">( Nothing here yet )</p>
+                  <h3>The shelf is waiting for its first tool.</h3>
+                  <p>
+                    When neighbors list something, it will appear here. A
+                    ladder, a drill, a tent — the useful things we rarely need
+                    twice.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="tool-grid">
+                {publicTools.map((tool) => (
+                  <article className="tool-card" key={tool.toolId}>
+                    <div className="tool-card__media">
+                      <Image
+                        src={categoryImages[tool.category] ?? fallbackImage}
+                        alt=""
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1000px) 50vw, 33vw"
+                      />
+                    </div>
+                    <div className="tool-card__topline"><span>{categoryName(tool.category)}</span><span>Loanable</span></div>
+                    <div className="tool-card__body">
+                      <h4>{tool.name}</h4>
+                      <p>Shared by a neighbor</p>
+                      {signedIn ? (
+                        isReady ? (
+                          <button className="button button--ink tool-card__action" type="button" onClick={() => { setRequestTool(tool.toolId); setStartDate(dateToday()); setEndDate(dateToday()); }}>
+                            Request this tool <span aria-hidden="true">↗</span>
+                          </button>
+                        ) : (
+                          <p className="tool-card__signin">Setting up your account…</p>
+                        )
+                      ) : <p className="tool-card__signin">Sign in to request a loan.</p>}
+                    </div>
+                  </article>
+                ))}
               </div>
             )}
           </div>
-        </div>
-      )}
+        )}
 
-      {activeSection === "requests" && signedIn && isReady && (
-        <div className="panel panel--wide">
-          <div className="panel__heading"><p className="eyebrow">YOUR BORROWING HISTORY</p><h3>My requests</h3></div>
-          {myRequests === undefined ? <Loading /> : myRequests.length === 0 ? <Empty title="No requests yet." detail="Browse the shelf and request a tool when you need one." /> : (
-            <div className="record-list">{myRequests.map((request) => <LoanRecord key={request._id} request={request} role="borrower" onReturn={() => performLoanAction(markReturned, request._id, "Loan marked as returned.")} busy={busy} />)}</div>
-          )}
-        </div>
-      )}
-
-      {activeSection === "incoming" && signedIn && isReady && (
-        <div className="panel panel--wide">
-          <div className="panel__heading"><p className="eyebrow">NEIGHBORS NEED YOUR TOOLS</p><h3>Incoming requests</h3></div>
-          {incoming === undefined ? <Loading /> : incoming.length === 0 ? <Empty title="Nothing waiting for you." detail="New borrowing requests for your listings will appear here." /> : (
-            <div className="record-list">{incoming.map((request) => <LoanRecord key={request._id} request={request} role="lender" busy={busy} onApprove={() => performLoanAction(approveRequest, request._id, "Request approved.")} onDecline={() => performLoanAction(declineRequest, request._id, "Request declined.")} onReturn={() => performLoanAction(markReturned, request._id, "Loan marked as returned.")} />)}</div>
-          )}
-        </div>
-      )}
-
-      {activeSection === "admin" && isAdmin && (
-        <div className="admin-grid">
-          <div className="panel">
-            <div className="panel__heading"><p className="eyebrow">MEMBERS</p><h3>Trusted lenders</h3></div>
-            {adminUsers === undefined ? <Loading /> : adminUsers.length === 0 ? <Empty title="No members yet." detail="Registered neighbors will appear here." /> : (
-              <div className="record-list">{adminUsers.map((member) => (
-                <article className="record" key={member.userId}>
-                  <div className="record__copy"><h4>{member.displayName}</h4><p>{member.role === "admin" ? "Administrator" : "Community member"}</p><span>{member.trustedLender ? "Trusted lender" : "Not yet trusted"}</span></div>
-                  {member.role !== "admin" && <button className="text-action" type="button" disabled={busy} onClick={() => void runAction(() => setTrustedLender({ userId: member.userId, trusted: !member.trustedLender }), member.trustedLender ? "Trusted status removed." : "Neighbor marked as a trusted lender.")}>{member.trustedLender ? "Remove trust" : "Mark trusted"}</button>}
-                </article>
-              ))}</div>
-            )}
-          </div>
-          <div className="panel">
-            <div className="panel__heading"><p className="eyebrow">PUBLIC SHELF</p><h3>Manage listings</h3></div>
-            {adminTools === undefined ? <Loading /> : adminTools.filter((tool) => tool.removedAt === undefined).length === 0 ? <Empty title="No active listings." detail="New community listings will appear here." /> : (
-              <div className="record-list">{adminTools.filter((tool) => tool.removedAt === undefined).map((tool) => (
-                <article className="record" key={tool._id}>
-                  <div className="record__copy"><h4>{tool.name}</h4><p>{categoryName(tool.category)} · {conditionName(tool.condition)}</p></div>
-                  <button className="text-action text-action--danger" type="button" disabled={busy} onClick={() => { if (window.confirm("Remove this listing from the public shelf? Pending or approved loans must be resolved first.")) void runAction(() => adminRemoveTool({ toolId: tool._id }), "Listing removed from the public shelf."); }}>Remove</button>
-                </article>
-              ))}</div>
-            )}
-          </div>
-          <div className="panel panel--wide admin-grid__loans">
-            <div className="panel__heading"><p className="eyebrow">PLATFORM ACTIVITY</p><h3>All loans</h3></div>
-            {adminLoans === undefined ? <Loading /> : adminLoans.length === 0 ? <Empty title="No loan activity yet." detail="All requests will be visible here for authorized admins." /> : (
-              <div className="record-list">{adminLoans.map((request) => <LoanRecord key={request._id} request={request} role="admin" busy={busy} onReturn={() => performLoanAction(markReturned, request._id, "Loan marked as returned.")} />)}</div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {!signedIn && <p className="marketplace__guest-note">Want to share a tool or request a loan? Sign in to join the neighborhood shelf.</p>}
-
-      {requestTool && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setRequestTool(null); }}>
-          <section className="request-dialog" role="dialog" aria-modal="true" aria-labelledby="request-title">
-            <button className="request-dialog__close" type="button" aria-label="Close request form" onClick={() => setRequestTool(null)}>×</button>
-            <p className="eyebrow">BORROW FROM A NEIGHBOR</p>
-            <h3 id="request-title">Choose your dates</h3>
-            <p>Pick the dates you need this tool. The lender will receive your request.</p>
-            <form onSubmit={submitRequest}>
+        {activeSection === "listings" && signedIn && isReady && (
+          <div className="marketplace__split">
+            <form className="panel listing-form" onSubmit={submitTool}>
+              <div className="panel__heading"><p className="label">{editingId ? "( Edit your listing )" : "( Give a tool a second life )"}</p><h3>{editingId ? "Update listing" : "List a tool"}</h3></div>
+              <label className="field"><span>Tool name</span><input required minLength={2} maxLength={80} value={toolName} onChange={(event) => setToolName(event.target.value)} placeholder="e.g. Cordless drill" /></label>
               <div className="field-row">
-                <label className="field"><span>Start date</span><input required type="date" min={dateToday()} value={startDate} onChange={(event) => { const next = event.target.value; setStartDate(next); if (endDate < next) setEndDate(next); }} /></label>
-                <label className="field"><span>End date</span><input required type="date" min={startDate} value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label>
+                <label className="field"><span>Category</span><select value={toolCategory} onChange={(event) => setToolCategory(event.target.value as Exclude<Category, "all">)}>{categories.filter(([key]) => key !== "all").map(([key, label]) => <option value={key} key={key}>{label}</option>)}</select></label>
+                <label className="field"><span>Condition</span><select value={condition} onChange={(event) => setCondition(event.target.value as Condition)}>{conditions.map(([key, label]) => <option value={key} key={key}>{label}</option>)}</select></label>
               </div>
-              <button className="button button--ink" type="submit" disabled={busy}>{busy ? "Sending…" : "Send request"}</button>
+              <label className="field"><span>Description <small>Optional</small></span><textarea maxLength={500} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="A few helpful details about the tool…" /></label>
+              <div className="listing-form__actions">
+                <button className="button button--ink" type="submit" disabled={busy}>{busy ? "Saving…" : editingId ? "Save changes" : "Publish listing"}</button>
+                {editingId && <button className="button button--text" type="button" onClick={resetForm}>Cancel edit</button>}
+              </div>
             </form>
-          </section>
-        </div>
-      )}
+            <div className="panel panel--list">
+              <div className="panel__heading"><p className="label">( Your contribution )</p><h3>My listings <span className="heading-count">{myTools?.length ?? 0}</span></h3></div>
+              {myTools === undefined ? <Loading /> : myTools.length === 0 ? <Empty title="Your shelf is empty." detail="List a tool to let someone nearby borrow it." /> : (
+                <div className="record-list">
+                  {myTools.map((tool) => <article className="record" key={tool._id}>
+                    <div className="record__copy"><h4>{tool.name}</h4><p>{categoryName(tool.category)} · {conditionName(tool.condition)}</p><span>{tool.description || "No description added"}</span></div>
+                    <div className="record__actions">
+                      <button className="text-action" type="button" onClick={() => editTool(tool)}>Edit</button>
+                      <button className="text-action text-action--danger" type="button" disabled={busy} onClick={() => { if (window.confirm("Remove this listing? It cannot be removed while a request is pending or a loan is approved.")) void runAction(() => removeTool({ toolId: tool._id }), "Listing removed from the public shelf."); }}>Remove</button>
+                    </div>
+                  </article>)}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {activeSection === "requests" && signedIn && isReady && (
+          <div className="panel panel--wide">
+            <div className="panel__heading"><p className="label">( Your borrowing history )</p><h3>My requests</h3></div>
+            {myRequests === undefined ? <Loading /> : myRequests.length === 0 ? <Empty title="No requests yet." detail="Browse the shelf and request a tool when you need one." /> : (
+              <div className="record-list">{myRequests.map((request) => <LoanRecord key={request._id} request={request} role="borrower" onReturn={() => performLoanAction(markReturned, request._id, "Loan marked as returned.")} busy={busy} />)}</div>
+            )}
+          </div>
+        )}
+
+        {activeSection === "incoming" && signedIn && isReady && (
+          <div className="panel panel--wide">
+            <div className="panel__heading"><p className="label">( Neighbors need your tools )</p><h3>Incoming requests</h3></div>
+            {incoming === undefined ? <Loading /> : incoming.length === 0 ? <Empty title="Nothing waiting for you." detail="New borrowing requests for your listings will appear here." /> : (
+              <div className="record-list">{incoming.map((request) => <LoanRecord key={request._id} request={request} role="lender" busy={busy} onApprove={() => performLoanAction(approveRequest, request._id, "Request approved.")} onDecline={() => performLoanAction(declineRequest, request._id, "Request declined.")} onReturn={() => performLoanAction(markReturned, request._id, "Loan marked as returned.")} />)}</div>
+            )}
+          </div>
+        )}
+
+        {activeSection === "admin" && isAdmin && (
+          <div className="admin-grid">
+            <div className="panel">
+              <div className="panel__heading"><p className="label">( Members )</p><h3>Trusted lenders</h3></div>
+              {adminUsers === undefined ? <Loading /> : adminUsers.length === 0 ? <Empty title="No members yet." detail="Registered neighbors will appear here." /> : (
+                <div className="record-list">{adminUsers.map((member) => (
+                  <article className="record" key={member.userId}>
+                    <div className="record__copy"><h4>{member.displayName}</h4><p>{member.role === "admin" ? "Administrator" : "Community member"}</p><span>{member.trustedLender ? "Trusted lender" : "Not yet trusted"}</span></div>
+                    {member.role !== "admin" && <button className="text-action" type="button" disabled={busy} onClick={() => void runAction(() => setTrustedLender({ userId: member.userId, trusted: !member.trustedLender }), member.trustedLender ? "Trusted status removed." : "Neighbor marked as a trusted lender.")}>{member.trustedLender ? "Remove trust" : "Mark trusted"}</button>}
+                  </article>
+                ))}</div>
+              )}
+            </div>
+            <div className="panel">
+              <div className="panel__heading"><p className="label">( Public shelf )</p><h3>Manage listings</h3></div>
+              {adminTools === undefined ? <Loading /> : adminTools.filter((tool) => tool.removedAt === undefined).length === 0 ? <Empty title="No active listings." detail="New community listings will appear here." /> : (
+                <div className="record-list">{adminTools.filter((tool) => tool.removedAt === undefined).map((tool) => (
+                  <article className="record" key={tool._id}>
+                    <div className="record__copy"><h4>{tool.name}</h4><p>{categoryName(tool.category)} · {conditionName(tool.condition)}</p></div>
+                    <button className="text-action text-action--danger" type="button" disabled={busy} onClick={() => { if (window.confirm("Remove this listing from the public shelf? Pending or approved loans must be resolved first.")) void runAction(() => adminRemoveTool({ toolId: tool._id }), "Listing removed from the public shelf."); }}>Remove</button>
+                  </article>
+                ))}</div>
+              )}
+            </div>
+            <div className="panel panel--wide admin-grid__loans">
+              <div className="panel__heading"><p className="label">( Platform activity )</p><h3>All loans</h3></div>
+              {adminLoans === undefined ? <Loading /> : adminLoans.length === 0 ? <Empty title="No loan activity yet." detail="All requests will be visible here for authorized admins." /> : (
+                <div className="record-list">{adminLoans.map((request) => <LoanRecord key={request._id} request={request} role="admin" busy={busy} onReturn={() => performLoanAction(markReturned, request._id, "Loan marked as returned.")} />)}</div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {!signedIn && <p className="marketplace__guest-note">Want to share a tool or request a loan? Sign in to join the neighborhood shelf.</p>}
+
+        {requestTool && (
+          <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setRequestTool(null); }}>
+            <section className="request-dialog" role="dialog" aria-modal="true" aria-labelledby="request-title">
+              <button className="request-dialog__close" type="button" aria-label="Close request form" onClick={() => setRequestTool(null)}>×</button>
+              <p className="label">( Borrow from a neighbor )</p>
+              <h3 id="request-title">Choose your dates</h3>
+              <p>Pick the dates you need this tool. The lender will receive your request.</p>
+              <form onSubmit={submitRequest}>
+                <div className="field-row">
+                  <label className="field"><span>Start date</span><input required type="date" min={dateToday()} value={startDate} onChange={(event) => { const next = event.target.value; setStartDate(next); if (endDate < next) setEndDate(next); }} /></label>
+                  <label className="field"><span>End date</span><input required type="date" min={startDate} value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label>
+                </div>
+                <button className="button button--ink" type="submit" disabled={busy}>{busy ? "Sending…" : "Send request"}</button>
+              </form>
+            </section>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
@@ -390,7 +472,7 @@ function AccountSetup({
     return (
       <div className="panel panel--wide" role="alert" data-testid="account-setup">
         <div className="panel__heading">
-          <p className="eyebrow">YOUR ACCOUNT</p>
+          <p className="label">( Your account )</p>
           <h3>We couldn’t finish setting up your account.</h3>
         </div>
         <div className="empty-state">
@@ -414,7 +496,7 @@ function AccountSetup({
       data-testid="account-setup"
     >
       <div className="panel__heading">
-        <p className="eyebrow">YOUR ACCOUNT</p>
+        <p className="label">( Your account )</p>
         <h3>Setting up your account…</h3>
       </div>
       <div className="empty-state">

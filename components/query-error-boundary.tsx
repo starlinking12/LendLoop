@@ -66,25 +66,27 @@ export class QueryErrorBoundary extends Component<
 
     return (
       <section
-        className="marketplace container"
+        className="shelf"
         aria-labelledby="marketplace-error-title"
         role="alert"
         data-testid="marketplace-error"
       >
-        <div className="panel panel--wide">
-          <div className="panel__heading">
-            <p className="eyebrow">THE NEIGHBORHOOD SHELF</p>
-            <h2 id="marketplace-error-title">{this.props.title}</h2>
-          </div>
-          <div className="empty-state">
-            <p>{this.props.detail}</p>
-            <button
-              type="button"
-              className="button button--ink"
-              onClick={this.reset}
-            >
-              Try again
-            </button>
+        <div className="container">
+          <div className="panel panel--wide">
+            <div className="panel__heading">
+              <p className="label">( The neighborhood shelf )</p>
+              <h2 id="marketplace-error-title">{this.props.title}</h2>
+            </div>
+            <div className="empty-state">
+              <p>{this.props.detail}</p>
+              <button
+                type="button"
+                className="button button--ink"
+                onClick={this.reset}
+              >
+                Try again
+              </button>
+            </div>
           </div>
         </div>
       </section>
