@@ -1,7 +1,23 @@
 import type { Metadata, Viewport } from "next";
 import { AppProviders } from "@/components/app-providers";
 import { MotionRoot } from "@/components/motion";
+import localFont from "next/font/local";
 import "./globals.css";
+
+// Self-hosted so first paint never waits on two third-party hosts
+// (api.fontshare.com + cdn.fontshare.com), each a full DNS/TLS round trip.
+const generalSans = localFont({
+  src: [
+    { path: "./fonts/GeneralSans-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/GeneralSans-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/GeneralSans-600.woff2", weight: "600", style: "normal" },
+  ],
+  variable: "--font-general-sans",
+  display: "swap",
+  // Fonts are small but the first paint should win the bandwidth race.
+  preload: false,
+  fallback: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+});
 
 export const metadata: Metadata = {
   title: "LendLoop — Borrow what you need, lend what you don't",
@@ -15,20 +31,21 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+// Warm the backend connection while the JS bundle downloads.
+const convexOrigin = process.env.NEXT_PUBLIC_CONVEX_URL?.startsWith("https://")
+  ? new URL(process.env.NEXT_PUBLIC_CONVEX_URL).origin
+  : null;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html lang="en" className={generalSans.variable}>
       <head>
-        <link rel="preconnect" href="https://api.fontshare.com" />
-        <link
-          rel="preconnect"
-          href="https://cdn.fontshare.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          rel="stylesheet"
-          href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap"
-        />
+        {convexOrigin && (
+          <>
+            <link rel="preconnect" href={convexOrigin} />
+            <link rel="dns-prefetch" href={convexOrigin} />
+          </>
+        )}
         <script
           // Add the motion flag before first paint so reveal elements never
           // flash visible and then animate in.

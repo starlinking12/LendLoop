@@ -22,7 +22,19 @@ import {
   type Category,
 } from "./shared";
 
-export function MarketplaceView() {
+type PublicTool = {
+  toolId: Id<"tools">;
+  name: string;
+  category: Exclude<Category, "all">;
+};
+
+/**
+ * `initialTools` is the public shelf rendered on the server (refreshed every
+ * minute). It paints the cards immediately; the live Convex query takes over
+ * once its connection is up, so far-away visitors don't stare at a skeleton
+ * while the websocket and auth handshakes finish.
+ */
+export function MarketplaceView({ initialTools }: { initialTools?: PublicTool[] }) {
   const { isLoaded, isSignedIn } = useAuth();
   const { isReady } = useUserSession();
   const router = useRouter();
@@ -34,10 +46,15 @@ export function MarketplaceView() {
   const [requestTool, setRequestTool] = useState<Id<"tools"> | null>(null);
   const [sent, setSent] = useState(false);
 
-  const publicTools = useQuery(
+  const liveTools = useQuery(
     api.tools.listPublic,
     category === "all" ? {} : { category },
   );
+  const publicTools =
+    liveTools ??
+    (initialTools && category === "all"
+      ? initialTools
+      : initialTools?.filter((tool) => tool.category === category));
 
   const hrefFor = (next: Category) =>
     next === "all" ? pathname : `${pathname}?category=${next}`;

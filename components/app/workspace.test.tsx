@@ -224,6 +224,19 @@ describe("MarketplaceView", () => {
     expect(screen.getByRole("combobox", { name: "Category" })).toHaveValue("camping");
   });
 
+  it("paints the server-rendered shelf until the live query answers", () => {
+    nav.pathname = "/marketplace";
+    nav.search = "category=garden";
+    const initialTools = [
+      { toolId: "t1", name: "Hedge trimmer", category: "garden" },
+      { toolId: "t2", name: "Tent", category: "camping" },
+    ] as never;
+    delete data.results["tools:listPublic"];
+    render(<MarketplaceView initialTools={initialTools} />);
+    expect(screen.getByText("Hedge trimmer")).toBeInTheDocument();
+    expect(screen.queryByText("Tent")).not.toBeInTheDocument();
+  });
+
   it("ignores an invalid category in the URL", () => {
     nav.pathname = "/marketplace";
     nav.search = "category=nonsense";
