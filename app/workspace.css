@@ -438,3 +438,109 @@
 
 .record--thumb { flex-direction: row; justify-content: flex-start; text-align: left; }
 .record--thumb .record__copy { flex: 1; text-align: left; }
+
+/* ---------------------------------------------------------------------------
+   Skeleton loading placeholders (shimmer while data and images arrive)
+--------------------------------------------------------------------------- */
+
+.skeleton {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(100deg, var(--paper-3) 40%, var(--paper) 50%, var(--paper-3) 60%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s linear infinite;
+}
+
+@keyframes skeleton-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+.skeleton-list {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.skeleton-thumb {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+}
+
+.skeleton-lines {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+}
+
+.skeleton-line {
+  height: 12px;
+}
+
+.skeleton-line--short {
+  width: 55%;
+}
+
+.skeleton-stat {
+  width: 44px;
+  height: 1.6rem;
+  border-radius: 6px;
+}
+
+.skeleton-card {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.skeleton-card__media {
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+}
+
+.skeleton-card__lines {
+  display: grid;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.route-loading {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.route-loading__title {
+  width: min(320px, 70%);
+  height: 2.2rem;
+  border-radius: 10px;
+}
+
+.route-loading__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.route-loading__panel {
+  height: 180px;
+  border-radius: 18px;
+}
+
+@media (max-width: 760px) {
+  .route-loading__grid {
+    grid-template-columns: 1fr;
+  }
+}

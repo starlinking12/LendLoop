@@ -4,6 +4,7 @@ import { useQuery } from "convex/react";
 import Link from "next/link";
 import { useCallback, useState, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
+import { blurFor } from "../image-blur";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { UserSessionStatus } from "../user-provisioner";
 
@@ -34,6 +35,7 @@ export const categoryImages: Record<string, string> = {
 };
 
 export const fallbackImage = "/images/bench-work.webp";
+export { blurFor };
 
 export type Category = (typeof categories)[number][0];
 export type ToolCategory = Exclude<Category, "all">;
@@ -135,6 +137,54 @@ export function Loading({ label = "Loading…" }: { label?: string }) {
     <p className="empty-state" role="status">
       {label}
     </p>
+  );
+}
+
+/** Shimmering placeholder rows shown while list data is on its way. */
+export function ListSkeleton({
+  rows = 3,
+  label = "Loading…",
+}: {
+  rows?: number;
+  label?: string;
+}) {
+  return (
+    <div className="skeleton-list" role="status" aria-label={label}>
+      <span className="visually-hidden">{label}</span>
+      {Array.from({ length: rows }, (_, row) => (
+        <span className="skeleton-row" key={row} aria-hidden="true">
+          <span className="skeleton skeleton-thumb" />
+          <span className="skeleton-lines">
+            <span className="skeleton skeleton-line" />
+            <span className="skeleton skeleton-line skeleton-line--short" />
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Shimmering placeholder cards shown while grid data is on its way. */
+export function GridSkeleton({
+  cards = 6,
+  label = "Loading…",
+}: {
+  cards?: number;
+  label?: string;
+}) {
+  return (
+    <div className="tool-grid" role="status" aria-label={label}>
+      <span className="visually-hidden">{label}</span>
+      {Array.from({ length: cards }, (_, card) => (
+        <span className="skeleton-card" key={card} aria-hidden="true">
+          <span className="skeleton skeleton-card__media" />
+          <span className="skeleton-lines skeleton-card__lines">
+            <span className="skeleton skeleton-line" />
+            <span className="skeleton skeleton-line skeleton-line--short" />
+          </span>
+        </span>
+      ))}
+    </div>
   );
 }
 

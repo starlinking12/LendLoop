@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { blurFor } from "./image-blur";
 import Link from "next/link";
 
 const tickerItems = [
@@ -112,6 +113,8 @@ export function Hero() {
       <div className="hero__media">
         <Image
           src="/images/hero-workshop.webp"
+          placeholder="blur"
+          blurDataURL={blurFor("/images/hero-workshop.webp")}
           alt="A sunlit workshop with hand tools laid out on a wooden bench."
           fill
           priority
@@ -193,6 +196,8 @@ export function Mission() {
           <div className="mission__media" data-reveal>
             <Image
               src="/images/wrench-hand.webp"
+          placeholder="blur"
+          blurDataURL={blurFor("/images/wrench-hand.webp")}
               alt="A hand holding an adjustable wrench against a black background."
               fill
               sizes="(max-width: 900px) 100vw, 40vw"
@@ -283,6 +288,8 @@ export function Band() {
       <div className="band__media" aria-hidden="true">
         <Image
           src="/images/bike-workshop.webp"
+          placeholder="blur"
+          blurDataURL={blurFor("/images/bike-workshop.webp")}
           alt=""
           fill
           sizes="100vw"
@@ -337,6 +344,8 @@ export function Neighbors() {
       <div className="neighbors__media">
         <Image
           src="/images/neighbors.webp"
+          placeholder="blur"
+          blurDataURL={blurFor("/images/neighbors.webp")}
           alt="Three neighbors planting flowers together outside a brick building."
           fill
           sizes="100vw"

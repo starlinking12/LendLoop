@@ -11,12 +11,13 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { useUserSession } from "../user-provisioner";
 import { RequestDialog } from "./request-dialog";
 import {
+  blurFor,
   categories,
   categoryImages,
   categoryName,
   fallbackImage,
   isCategory,
-  Loading,
+  GridSkeleton,
   PageHead,
   type Category,
 } from "./shared";
@@ -72,6 +73,8 @@ export function MarketplaceView() {
                 src={categoryImages[key] ?? fallbackImage}
                 alt=""
                 fill
+                placeholder="blur"
+                blurDataURL={blurFor(categoryImages[key] ?? fallbackImage)}
                 sizes="(max-width: 760px) 50vw, 33vw"
               />
               <span className="category-card__index">(0{index + 1})</span>
@@ -117,7 +120,7 @@ export function MarketplaceView() {
         </div>
 
         {publicTools === undefined ? (
-          <Loading />
+          <GridSkeleton />
         ) : publicTools.length === 0 ? (
           <div className="empty-shelf">
             <div className="empty-shelf__media">
@@ -125,6 +128,8 @@ export function MarketplaceView() {
                 src="/images/bench-work.webp"
                 alt=""
                 fill
+                placeholder="blur"
+                blurDataURL={blurFor("/images/bench-work.webp")}
                 sizes="(max-width: 640px) 100vw, 40vw"
               />
             </div>
@@ -153,6 +158,8 @@ export function MarketplaceView() {
                     src={categoryImages[tool.category] ?? fallbackImage}
                     alt=""
                     fill
+                    placeholder="blur"
+                    blurDataURL={blurFor(categoryImages[tool.category] ?? fallbackImage)}
                     sizes="(max-width: 640px) 100vw, (max-width: 1000px) 50vw, 33vw"
                   />
                 </div>

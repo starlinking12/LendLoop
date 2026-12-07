@@ -13,6 +13,12 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  images: {
+    // Cap the generated widths: the defaults go up to 3840px, which offers
+    // multi-hundred-KB variants no LendLoop layout can ever use.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1600, 1920],
+    imageSizes: [16, 32, 48, 64, 96, 128, 180, 256, 384],
+  },
   async headers() {
     return [
       {
