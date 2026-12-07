@@ -47,7 +47,64 @@ export function AppProviders({ children }: { children: ReactNode }) {
   }
 
   return (
-    <ClerkProvider publishableKey={clerkPublishableKey}>
+    <ClerkProvider
+      publishableKey={clerkPublishableKey}
+      appearance={{
+        variables: {
+          colorPrimary: "#cc2b1d",
+          colorPrimaryForeground: "#ffffff",
+          colorForeground: "#111110",
+          colorMutedForeground: "#6e6b64",
+          colorBackground: "#ffffff",
+          colorInput: "#ffffff",
+          colorInputForeground: "#111110",
+          colorBorder: "#d2cec5",
+          colorRing: "#cc2b1d",
+          colorModalBackdrop: "rgba(8, 8, 7, 0.55)",
+          borderRadius: "14px",
+          fontFamily:
+            '"General Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+          fontFamilyButtons:
+            '"General Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        },
+        elements: {
+          cardBox: {
+            backgroundColor: "#ffffff",
+            border: "1px solid #e4e1da",
+            borderRadius: "24px",
+            boxShadow: "0 28px 60px -30px rgba(17, 17, 16, 0.45)",
+            overflow: "hidden",
+          },
+          card: {
+            backgroundColor: "transparent",
+            boxShadow: "none",
+          },
+          headerTitle: {
+            fontWeight: "500",
+            letterSpacing: "-0.03em",
+          },
+          headerSubtitle: {
+            color: "#6e6b64",
+          },
+          socialButtonsBlockButton: {
+            borderColor: "#d2cec5",
+          },
+          formFieldInput: {
+            borderColor: "#d2cec5",
+            borderRadius: "12px",
+          },
+          formButtonPrimary: {
+            backgroundColor: "#cc2b1d",
+            boxShadow: "none",
+            fontSize: "0.94rem",
+            fontWeight: "500",
+          },
+          footerActionLink: {
+            color: "#cc2b1d",
+          },
+        },
+      }}
+    >
       <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
         <UserProvisioner>{children}</UserProvisioner>
       </ConvexProviderWithClerk>
