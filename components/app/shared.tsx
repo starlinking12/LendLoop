@@ -48,10 +48,33 @@ export const conditionName = (value: string) =>
 export const isCategory = (value: string | null): value is Category =>
   categories.some(([key]) => key === value);
 export const dateToday = () => new Date().toISOString().slice(0, 10);
-export const errorMessage = (error: unknown) =>
-  error instanceof Error
-    ? error.message.replace(/^Uncaught Error: /, "")
-    : "Something went wrong. Please try again.";
+const GENERIC_ERROR = "Something went wrong. Please try again.";
+
+/**
+ * Turns a caught error into a message safe to show a neighbor. Convex
+ * delivers user-facing `ConvexError` text on the error's `data` field; its
+ * `message` is a diagnostic wrapper like
+ * "[CONVEX M(borrowRequests:create)] Uncaught ConvexError: ... Called by
+ * client" that must never reach the UI. Anything that still looks internal
+ * falls back to the generic message.
+ */
+export const errorMessage = (error: unknown) => {
+  if (error instanceof Error) {
+    const data = (error as { data?: unknown }).data;
+    if (typeof data === "string" && data.trim().length > 0) {
+      return data;
+    }
+    const cleaned = error.message
+      .replace(/\[CONVEX [^\]]*\]\s*/g, "")
+      .replace(/Uncaught (ConvexError|Error): /, "")
+      .replace(/\s*Called by client\s*$/, "")
+      .trim();
+    if (cleaned.length > 0 && !/server error|request id/i.test(cleaned)) {
+      return cleaned;
+    }
+  }
+  return GENERIC_ERROR;
+};
 
 /** Shared busy/notice/error handling for Convex mutations. */
 export function useAction() {
