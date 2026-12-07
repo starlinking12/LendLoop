@@ -1,0 +1,11 @@
+import { chromium } from "@playwright/test";
+const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome" });
+const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+page.on("requestfailed", (r) => console.log("FAILED", r.url().slice(0, 110), r.failure()?.errorText));
+page.on("response", (r) => { if (r.status() >= 400) console.log("HTTP", r.status(), r.url().slice(0, 110)); });
+await page.goto("http://127.0.0.1:3300/dashboard", { waitUntil: "load", timeout: 20000 });
+await page.waitForTimeout(8000);
+console.log("title:", await page.title());
+console.log("hero visible:", await page.getByRole("heading", { name: /Welcome back/ }).isVisible().catch(() => false));
+await page.screenshot({ path: "/tmp/debug-dash.png", fullPage: true });
+await browser.close();

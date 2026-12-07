@@ -3,6 +3,7 @@
 import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import Image from "next/image";
+import { blurFor } from "../image-blur";
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
@@ -58,6 +59,8 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
             alt=""
             fill
             priority
+            placeholder="blur"
+            blurDataURL={blurFor(categoryImages[tool.category] ?? fallbackImage)}
             sizes="(max-width: 900px) 100vw, 50vw"
           />
         </div>

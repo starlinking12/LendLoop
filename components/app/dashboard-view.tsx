@@ -4,7 +4,7 @@ import { useQuery } from "convex/react";
 import Image from "next/image";
 import Link from "next/link";
 import { api } from "../../convex/_generated/api";
-import { categories, categoryImages, categoryName, conditionName, Empty, fallbackImage, Loading, type LoanRequest } from "./shared";
+import { blurFor, categories, categoryImages, categoryName, conditionName, Empty, fallbackImage, ListSkeleton, type LoanRequest } from "./shared";
 
 type Activity = LoanRequest & { updatedAt: number; side: "borrower" | "lender" };
 
@@ -48,7 +48,7 @@ export function DashboardView() {
   return (
     <>
       <section className="dash-hero" aria-labelledby="dash-title">
-        <Image className="dash-hero__img" src="/images/hero-workshop.webp" alt="" fill priority sizes="(max-width: 1200px) 100vw, 1200px" />
+        <Image className="dash-hero__img" src="/images/hero-workshop.webp" alt="" fill priority placeholder="blur" blurDataURL={blurFor("/images/hero-workshop.webp")} sizes="(max-width: 1200px) 100vw, 1200px" />
         <div className="dash-hero__copy">
           <p className="label">( Your workspace )</p>
           <h1 id="dash-title" className="dash-hero__title">{firstName ? `Welcome back, ${firstName}.` : "Welcome back."}</h1>
@@ -73,7 +73,7 @@ export function DashboardView() {
           ["/requests", "Your requests", "Follow what you have asked for", "/images/bench-work.webp"],
         ].map(([href, title, sub, img]) => (
           <Link className="quick-tile" href={href} key={href}>
-            <Image src={img} alt="" fill sizes="(max-width: 760px) 100vw, 33vw" />
+            <Image src={img} alt="" fill placeholder="blur" blurDataURL={blurFor(img)} sizes="(max-width: 760px) 100vw, 33vw" />
             <span className="quick-tile__text">
               <span className="quick-tile__title">{title}</span>
               <span className="quick-tile__sub">{sub}</span>
@@ -87,7 +87,7 @@ export function DashboardView() {
         <div className="dash-cats__row">
           {categories.filter(([key]) => key !== "all").map(([key, label]) => (
             <Link className="dash-cat" key={key} href={`/marketplace?category=${key}`}>
-              <Image src={categoryImages[key] ?? fallbackImage} alt="" fill sizes="(max-width: 760px) 40vw, 180px" />
+              <Image src={categoryImages[key] ?? fallbackImage} alt="" fill placeholder="blur" blurDataURL={blurFor(categoryImages[key] ?? fallbackImage)} sizes="(max-width: 760px) 40vw, 180px" />
               <span className="dash-cat__name">{label}</span>
             </Link>
           ))}
@@ -100,14 +100,14 @@ export function DashboardView() {
             <h2 className="panel__title" id="dash-listings">My active listings</h2>
             <Link className="text-action" href="/my-tools">Manage</Link>
           </div>
-          {myTools === undefined ? <Loading /> : myTools.length === 0 ? (
+          {myTools === undefined ? <ListSkeleton /> : myTools.length === 0 ? (
             <Empty title="Your shelf is empty." detail="List one useful tool. It might be exactly what a neighbor needs." action={{ href: "/list-tool", label: "List a tool" }} />
           ) : (
             <div className="record-list">
               {myTools.slice(0, 4).map((tool) => (
                 <article className="record record--thumb" key={tool._id}>
                   <span className="record__thumb">
-                    <Image src={categoryImages[tool.category] ?? fallbackImage} alt="" fill sizes="64px" />
+                    <Image src={categoryImages[tool.category] ?? fallbackImage} alt="" fill placeholder="blur" blurDataURL={blurFor(categoryImages[tool.category] ?? fallbackImage)} sizes="64px" />
                   </span>
                   <div className="record__copy">
                     <h3 className="record__title"><Link href={`/tools/${tool._id}`}>{tool.name}</Link></h3>
@@ -124,7 +124,7 @@ export function DashboardView() {
             <h2 className="panel__title" id="dash-incoming">Incoming requests</h2>
             <Link className="text-action" href="/incoming">Open</Link>
           </div>
-          {incoming === undefined ? <Loading /> : incomingPending.length === 0 ? (
+          {incoming === undefined ? <ListSkeleton /> : incomingPending.length === 0 ? (
             <Empty title="Nothing waiting for you." detail="New requests for your listings will show up here." />
           ) : (
             <div className="record-list">
@@ -146,7 +146,7 @@ export function DashboardView() {
             <h2 className="panel__title" id="dash-requests">Pending borrowing requests</h2>
             <Link className="text-action" href="/requests">All requests</Link>
           </div>
-          {myRequests === undefined ? <Loading /> : myPending.length === 0 ? (
+          {myRequests === undefined ? <ListSkeleton /> : myPending.length === 0 ? (
             <Empty title="No requests waiting." detail="Browse the shelf and ask to borrow something." action={{ href: "/marketplace", label: "Browse the marketplace" }} />
           ) : (
             <div className="record-list">
@@ -165,7 +165,7 @@ export function DashboardView() {
 
         <section className="panel" aria-labelledby="dash-activity">
           <div className="panel__heading"><h2 className="panel__title" id="dash-activity">Recent activity</h2></div>
-          {!loaded ? <Loading /> : activity.length === 0 ? (
+          {!loaded ? <ListSkeleton rows={4} /> : activity.length === 0 ? (
             <Empty title="No activity yet." detail="Requests you send or receive will be listed here." />
           ) : (
             <ul className="activity-list">
@@ -189,7 +189,7 @@ function Stat({ label, value, href }: { label: string; value: number | undefined
   return (
     <Link className="stat" href={href}>
       <span className="stat__label">{label}</span>
-      <span className="stat__value">{value === undefined ? "–" : value}</span>
+      <span className="stat__value">{value === undefined ? <span className="skeleton skeleton-stat" aria-hidden="true" /> : value}</span>
     </Link>
   );
 }
