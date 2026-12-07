@@ -137,6 +137,23 @@ describe("public tool catalog and listing ownership", () => {
       .resolves.toMatchObject([{ name: "Mine" }]);
   });
 
+  it("rejects user-scoped queries until the authenticated user is provisioned", async () => {
+    const t = convexTest(schema, modules);
+    const identity = t.withIdentity({ subject: "pending_user" });
+
+    // This is the server contract the client provisioning gate must respect:
+    // a valid Clerk identity is not enough until the users row exists.
+    await expect(identity.query(api.tools.listMine, {}))
+      .rejects.toThrow("Account setup required");
+    await expect(identity.query(api.borrowRequests.mine, {}))
+      .rejects.toThrow("Account setup required");
+
+    await identity.mutation(api.users.ensureCurrentUser, {});
+
+    await expect(identity.query(api.tools.listMine, {})).resolves.toEqual([]);
+    await expect(identity.query(api.borrowRequests.mine, {})).resolves.toEqual([]);
+  });
+
   it("blocks listing removal while a request is pending or a loan is approved", async () => {
     const t = convexTest(schema, modules);
     const ownerId = await createUser(t, "owner");

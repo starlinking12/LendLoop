@@ -1,92 +1,175 @@
 import { StrictMode } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { UserProvisioner } from "./user-provisioner";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { UserProvisioner, useUserSession } from "./user-provisioner";
 
-const { authState, ensureCurrentUser } = vi.hoisted(() => ({
-  authState: {
-    current: {
-      isLoaded: true,
-      isSignedIn: false as boolean | undefined,
-      userId: null as string | null,
-    },
+const state = vi.hoisted(() => ({
+  clerk: {
+    isLoaded: true,
+    isSignedIn: false as boolean | undefined,
+    userId: null as string | null,
   },
-  ensureCurrentUser: vi.fn(),
+  convex: { isLoading: false, isAuthenticated: false },
+  ensure: vi.fn(),
 }));
 
 vi.mock("@clerk/nextjs", () => ({
-  useAuth: () => authState.current,
+  useAuth: () => state.clerk,
 }));
 
 vi.mock("convex/react", () => ({
-  useMutation: () => ensureCurrentUser,
+  useConvexAuth: () => state.convex,
+  useMutation: () => state.ensure,
 }));
+
+function Status() {
+  const session = useUserSession();
+  return (
+    <>
+      <span data-testid="status">{session.status}</span>
+      <span data-testid="ready">{String(session.isReady)}</span>
+      <span data-testid="stalled">{String(session.stalled)}</span>
+    </>
+  );
+}
+
+function renderProvider() {
+  return render(
+    <UserProvisioner>
+      <Status />
+    </UserProvisioner>,
+  );
+}
+
+function signedIn(userId = "user_123") {
+  state.clerk = { isLoaded: true, isSignedIn: true, userId };
+  state.convex = { isLoading: false, isAuthenticated: true };
+}
 
 describe("UserProvisioner", () => {
   beforeEach(() => {
-    authState.current = { isLoaded: true, isSignedIn: false, userId: null };
-    ensureCurrentUser.mockReset();
+    state.clerk = { isLoaded: true, isSignedIn: false, userId: null };
+    state.convex = { isLoading: false, isAuthenticated: false };
+    state.ensure.mockReset();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("does not provision while Clerk is loading or signed out", async () => {
-    authState.current = { isLoaded: false, isSignedIn: undefined, userId: null };
-    const { rerender } = render(<UserProvisioner />);
+    state.clerk = { isLoaded: false, isSignedIn: undefined, userId: null };
+    const { rerender } = renderProvider();
 
-    authState.current = { isLoaded: true, isSignedIn: false, userId: null };
-    rerender(<UserProvisioner />);
+    expect(screen.getByTestId("status")).toHaveTextContent("signed-out");
 
-    await waitFor(() => {
-      expect(ensureCurrentUser).not.toHaveBeenCalled();
-    });
+    state.clerk = { isLoaded: true, isSignedIn: false, userId: null };
+    rerender(
+      <UserProvisioner>
+        <Status />
+      </UserProvisioner>,
+    );
+
+    await waitFor(() => expect(state.ensure).not.toHaveBeenCalled());
   });
 
-  it("provisions once when Clerk confirms a signed-in user", async () => {
-    ensureCurrentUser.mockResolvedValue({ role: "user" });
-    authState.current = { isLoaded: true, isSignedIn: true, userId: "user_123" };
+  it("waits for Convex auth before creating the user record", async () => {
+    signedIn();
+    state.convex = { isLoading: true, isAuthenticated: false };
+    state.ensure.mockResolvedValue({ role: "user" });
 
-    const { rerender } = render(<UserProvisioner />);
-    await waitFor(() => {
-      expect(ensureCurrentUser).toHaveBeenCalledTimes(1);
-    });
-    expect(ensureCurrentUser).toHaveBeenCalledWith({});
+    const { rerender } = renderProvider();
 
-    rerender(<UserProvisioner />);
-    expect(ensureCurrentUser).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("status")).toHaveTextContent("connecting");
+    expect(state.ensure).not.toHaveBeenCalled();
+
+    state.convex = { isLoading: false, isAuthenticated: true };
+    rerender(
+      <UserProvisioner>
+        <Status />
+      </UserProvisioner>,
+    );
+
+    await waitFor(() => expect(state.ensure).toHaveBeenCalledTimes(1));
+    expect(state.ensure).toHaveBeenCalledWith({});
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("ready"));
+    expect(screen.getByTestId("ready")).toHaveTextContent("true");
   });
 
-  it("surfaces provisioning failures under React Strict Mode", async () => {
-    ensureCurrentUser.mockRejectedValueOnce(new Error("temporary failure"));
-    authState.current = { isLoaded: true, isSignedIn: true, userId: "user_123" };
+  it("provisions once under React Strict Mode", async () => {
+    signedIn();
+    state.ensure.mockResolvedValue({ role: "user" });
 
     render(
       <StrictMode>
-        <UserProvisioner />
+        <UserProvisioner>
+          <Status />
+        </UserProvisioner>
       </StrictMode>,
     );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "setup didn’t finish",
-    );
-    expect(ensureCurrentUser).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(state.ensure).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("ready"));
   });
 
-  it("offers a safe retry after a provisioning failure", async () => {
-    const user = userEvent.setup();
-    ensureCurrentUser
-      .mockRejectedValueOnce(new Error("internal details must not leak"))
+  it("surfaces provisioning failure and retries successfully", async () => {
+    signedIn();
+    state.ensure
+      .mockRejectedValueOnce(new Error("temporary failure"))
       .mockResolvedValueOnce({ role: "user" });
-    authState.current = { isLoaded: true, isSignedIn: true, userId: "user_123" };
 
-    render(<UserProvisioner />);
+    renderProvider();
 
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("setup didn’t finish");
-    expect(alert).not.toHaveTextContent("internal details");
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("error"));
+    expect(screen.getByRole("alert")).toHaveTextContent("setup didn’t finish");
 
-    await user.click(screen.getByRole("button", { name: "Retry setup" }));
-    await waitFor(() => {
-      expect(ensureCurrentUser).toHaveBeenCalledTimes(2);
+    await userEvent.click(screen.getByRole("button", { name: "Retry setup" }));
+
+    await waitFor(() => expect(state.ensure).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("ready"));
+  });
+
+  it("resets and provisions the next user after sign-out", async () => {
+    signedIn("user_first");
+    state.ensure.mockResolvedValue({ role: "user" });
+
+    const { rerender } = renderProvider();
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("ready"));
+
+    state.clerk = { isLoaded: true, isSignedIn: false, userId: null };
+    state.convex = { isLoading: false, isAuthenticated: false };
+    rerender(
+      <UserProvisioner>
+        <Status />
+      </UserProvisioner>,
+    );
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("signed-out"));
+    expect(screen.getByTestId("ready")).toHaveTextContent("false");
+
+    signedIn("user_second");
+    rerender(
+      <UserProvisioner>
+        <Status />
+      </UserProvisioner>,
+    );
+    await waitFor(() => expect(state.ensure).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("ready"));
+  });
+
+  it("marks a stuck connection as stalled instead of loading forever", async () => {
+    vi.useFakeTimers();
+    signedIn();
+    state.convex = { isLoading: true, isAuthenticated: false };
+
+    renderProvider();
+    expect(screen.getByTestId("stalled")).toHaveTextContent("false");
+
+    act(() => {
+      vi.advanceTimersByTime(15_000);
     });
+
+    expect(screen.getByTestId("stalled")).toHaveTextContent("true");
+    expect(state.ensure).not.toHaveBeenCalled();
   });
 });

@@ -49,8 +49,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <ClerkProvider publishableKey={clerkPublishableKey}>
       <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
-        <UserProvisioner />
-        {children}
+        <UserProvisioner>{children}</UserProvisioner>
       </ConvexProviderWithClerk>
     </ClerkProvider>
   );
