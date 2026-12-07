@@ -14,7 +14,7 @@ const requiredQueries = [
 ];
 
 const convexUrl = process.argv[2];
-if (!convexUrl || !/^https:\/\/[a-z0-9-]+\.convex\.cloud$/i.test(convexUrl)) {
+if (!convexUrl || !/^https:\/\/[a-z0-9.-]+\.convex\.cloud$/i.test(convexUrl)) {
   console.error(`[LendLoop] Invalid Convex deployment URL: ${convexUrl ?? "(missing)"}`);
   process.exit(1);
 }
