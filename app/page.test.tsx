@@ -14,7 +14,7 @@ vi.mock("convex/react", () => ({
   useMutation: () => vi.fn(async () => "ok"),
 }));
 
-vi.mock("@clerk/nextjs", () => ({
+vi.mock("@/components/auth", () => ({
   useAuth: () => ({ isLoaded: true, isSignedIn: false }),
   SignInButton: ({ children }: { children: React.ReactNode }) => children,
   UserButton: () => <div data-testid="user-button" />,

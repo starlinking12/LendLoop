@@ -37,7 +37,7 @@ export function ShelfTeaser() {
             .filter(([key]) => key !== "all")
             .map(([key, label], index) => (
               <Link className="category-card" key={key} href={`/marketplace?category=${key}`}>
-                <Image src={categoryImages[key] ?? fallbackImage} alt="" fill placeholder="blur" blurDataURL={blurFor(categoryImages[key] ?? fallbackImage)} sizes="(max-width: 760px) 50vw, 33vw" />
+                <Image src={categoryImages[key] ?? fallbackImage} alt="" fill quality={60} placeholder="blur" blurDataURL={blurFor(categoryImages[key] ?? fallbackImage)} sizes="(max-width: 760px) 50vw, 33vw" />
                 <span className="category-card__index">(0{index + 1})</span>
                 <span className="category-card__name">
                   {label}

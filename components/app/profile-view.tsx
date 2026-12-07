@@ -1,6 +1,6 @@
 "use client";
 
-import { useClerk, useUser } from "@clerk/nextjs";
+import { useClerk, useUser } from "../auth";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { Loading, PageHead } from "./shared";

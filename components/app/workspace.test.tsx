@@ -35,7 +35,7 @@ const data = vi.hoisted(() => ({
   mutations: {} as Record<string, ReturnType<typeof vi.fn>>,
 }));
 
-vi.mock("@clerk/nextjs", () => ({
+vi.mock("@/components/auth", () => ({
   useAuth: () => clerk.current,
   useUser: () => ({ user: { primaryEmailAddress: { emailAddress: "kenz@example.com" } } }),
   useClerk: () => ({ openUserProfile: vi.fn() }),

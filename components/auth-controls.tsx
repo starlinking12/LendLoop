@@ -1,6 +1,6 @@
 "use client";
 
-import { SignInButton, useAuth, UserButton } from "@clerk/nextjs";
+import { SignInButton, useAuth, UserButton } from "./auth";
 
 type AuthControlsProps = {
   label?: string;

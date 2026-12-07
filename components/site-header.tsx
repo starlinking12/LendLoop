@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
+import { useAuth } from "./auth";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AuthControls } from "./auth-controls";
