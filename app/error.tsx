@@ -11,6 +11,17 @@ export default function Error({
 }) {
   useEffect(() => {
     console.error("LendLoop route error:", error);
+    void fetch("/api/client-errors", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        message: error.message || "Unknown route error",
+        digest: error.digest,
+      }),
+      keepalive: true,
+    }).catch(() => {
+      // The recovery screen must remain usable when diagnostics are unavailable.
+    });
   }, [error]);
 
   return (
