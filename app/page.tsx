@@ -1,4 +1,3 @@
-import { Marketplace } from "@/components/marketplace";
 import {
   Band,
   Faq,
@@ -11,6 +10,7 @@ import {
   Ticker,
 } from "@/components/marketing";
 import { QueryErrorBoundary } from "@/components/query-error-boundary";
+import { ShelfTeaser } from "@/components/shelf-teaser";
 import { SiteHeader } from "@/components/site-header";
 
 export default function Home() {
@@ -22,11 +22,11 @@ export default function Home() {
         <Ticker />
         <Mission />
         <QueryErrorBoundary
-          context="marketplace"
+          context="shelf"
           title="The shelf didn’t load this time."
           detail="We couldn’t reach the LendLoop service. Your account and listings are safe. Check your connection, then try again."
         >
-          <Marketplace />
+          <ShelfTeaser />
         </QueryErrorBoundary>
         <Steps />
         <Band />

@@ -6,7 +6,7 @@ LendLoop is a neighborhood tool-lending board built with Next.js App Router, Typ
 
 ## Current status
 
-Phases 1–4 are implemented on `phase-2/convex-marketplace` and passed full GitHub Actions verification: [run 47660970156](https://github.com/starlinking12/LendLoop/actions/runs/47660970156). The run passed 63 unit tests, all six Playwright checks, the production build, Docker Compose validation, n8n workflow export validation, and npm audit with zero vulnerabilities. This is not yet a production deployment. This is not yet a production deployment.
+Phases 1–4 are merged into `main` (PRs #10 to #17) and the app is deployed at https://lendloop-shelf.vercel.app. The multipage workspace (dashboard, marketplace, tool pages, listings, requests, profile, admin) is in the `feat/multipage-dashboard` pull request. Current test counts are in [docs/TESTING.md](docs/TESTING.md) and in the latest GitHub Actions run.
 
 Implemented:
 - Live, privacy-minimal public catalog and category filtering
@@ -162,4 +162,4 @@ Playwright uses explicitly non-secret placeholder Clerk values to test unsigned 
 
 ## Repository status
 
-Work remains on `phase-2/convex-marketplace`; `main` is not modified. Environment files, local Convex state, n8n data, test artifacts, and build output are ignored. No deployment or assignment submission has occurred.
+Work happens on short-lived branches from `main`; `phase-2/convex-marketplace` is old history. Environment files, local Convex state, n8n data, test artifacts, and build output are ignored. Production deploys and assignment submission need explicit approval.

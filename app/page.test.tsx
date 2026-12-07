@@ -7,7 +7,7 @@ const convexState = vi.hoisted(() => ({ throwQueries: false }));
 vi.mock("convex/react", () => ({
   useQuery: () => {
     if (convexState.throwQueries) {
-      throw new Error("Could not find public function for 'users:viewer'.");
+      throw new Error("Could not find public function for 'tools:listPublic'.");
     }
     return [];
   },
@@ -20,7 +20,7 @@ vi.mock("@clerk/nextjs", () => ({
   UserButton: () => <div data-testid="user-button" />,
 }));
 
-describe("public application shell", () => {
+describe("public landing page", () => {
   beforeEach(() => {
     convexState.throwQueries = false;
   });
@@ -34,30 +34,23 @@ describe("public application shell", () => {
     expect(screen.getAllByRole("button", { name: /sign in/i }).length).toBeGreaterThan(0);
   });
 
-  it("renders the live marketplace and its category filter", () => {
+  it("points the shelf at the marketplace instead of embedding it", () => {
     render(<Home />);
 
-    expect(screen.getByRole("heading", { name: "Available tools" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Category" })).toBeInTheDocument();
-    expect(screen.getByText("The shelf is waiting for its first tool.")).toBeInTheDocument();
-    expect(screen.queryByText("Cordless drill")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Browse the marketplace" })).toHaveAttribute("href", "/marketplace");
+    expect(screen.getByRole("link", { name: /camping/i })).toHaveAttribute("href", "/marketplace?category=camping");
+    expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument();
   });
 
-  it("keeps the page usable when the marketplace query crashes", () => {
+  it("keeps the page usable when the shelf query crashes", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     convexState.throwQueries = true;
 
     render(<Home />);
 
-    // The original bug unmounted the entire app, leaving a blank screen.
-    expect(
-      screen.getByRole("heading", { name: "Borrow what you need." }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Borrow what you need." })).toBeInTheDocument();
     expect(screen.getByTestId("marketplace-error")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: "Available tools" }),
-    ).not.toBeInTheDocument();
 
     consoleError.mockRestore();
   });

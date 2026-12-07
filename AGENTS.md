@@ -21,7 +21,7 @@ Use Node 22 and npm. Generated Convex types belong in `convex/_generated`; regen
 
 ## Current phase status
 
-Phase 2 backend and Phase 3 UI integration are implemented on `phase-2/convex-marketplace` and passed full GitHub Actions verification. The marketplace UI uses Convex queries and mutations for public browse/filter, personal listings, loan requests, incoming decisions, returns, and admin listing/member/loan controls. Phase 4 automation is implemented and passed full GitHub Actions verification: signed HMAC lifecycle callbacks, idempotent receipts, bounded retries, overdue reminders, receipt cleanup, activity visibility, and three n8n workflow exports. Live n8n import/activation and real Clerk/hosted Convex sessions are not yet verified.
+Phases 1 to 4 are merged into `main` (PRs #10 to #17); `phase-2/convex-marketplace` is old history, so branch new work from `main`. The app is a multipage App Router workspace: `/` is the public landing page, `/marketplace` and `/tools/[id]` are public, and `/dashboard`, `/list-tool`, `/my-tools`, `/requests`, `/incoming`, `/profile` and `/admin` require sign-in (see `docs/ARCHITECTURE.md`). The marketplace UI uses Convex queries and mutations for public browse/filter, personal listings, loan requests, incoming decisions, returns, and admin listing/member/loan controls. Phase 4 automation is implemented and passed full GitHub Actions verification: signed HMAC lifecycle callbacks, idempotent receipts, bounded retries, overdue reminders, receipt cleanup, activity visibility, and three n8n workflow exports. Live n8n import/activation and real Clerk/hosted Convex sessions are not yet verified.
 
 ## Structure
 

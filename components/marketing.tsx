@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 const tickerItems = [
   "Cordless drills",
@@ -374,7 +375,7 @@ export function Faq() {
               Put one useful thing on the shelf. It might be exactly what
               someone nearby needs.
             </p>
-            <a href="#shelf">List a tool ↗</a>
+            <Link href="/list-tool">List a tool ↗</Link>
           </div>
         </div>
         <div className="faq__list" data-reveal>

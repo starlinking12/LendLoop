@@ -9,7 +9,9 @@ test("public shell fits the viewport and exposes its core content", async ({
   await expect(
     page.getByRole("heading", { name: "Borrow what you need." }),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Available tools" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Browse the marketplace" }),
+  ).toHaveAttribute("href", "/marketplace");
   await expect(
     page.getByRole("button", { name: "Sign in to lend or borrow" }),
   ).toBeVisible();
