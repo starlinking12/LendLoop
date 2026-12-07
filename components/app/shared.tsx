@@ -8,34 +8,10 @@ import { blurFor } from "../image-blur";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { UserSessionStatus } from "../user-provisioner";
 
-export const categories = [
-  ["all", "All tools"],
-  ["power-tools", "Power tools"],
-  ["garden", "Garden"],
-  ["kitchen", "Kitchen"],
-  ["camping", "Camping"],
-  ["diy", "DIY"],
-  ["other", "Other"],
-] as const;
-
-export const conditions = [
-  ["new", "New"],
-  ["excellent", "Excellent"],
-  ["good", "Good"],
-  ["well-used", "Well used"],
-] as const;
-
-export const categoryImages: Record<string, string> = {
-  "power-tools": "/images/category-power.webp",
-  garden: "/images/category-garden.webp",
-  kitchen: "/images/category-kitchen.webp",
-  camping: "/images/category-camping.webp",
-  diy: "/images/category-diy.webp",
-  other: "/images/category-other.webp",
-};
-
-export const fallbackImage = "/images/bench-work.webp";
-export { blurFor };
+import { categories, conditions, categoryImages, fallbackImage, categoryName, conditionName, isCategory } from "./catalog";
+import type { Category, ToolCategory, Condition } from "./catalog";
+export { categories, conditions, categoryImages, fallbackImage, categoryName, conditionName, isCategory, blurFor };
+export type { Category, ToolCategory, Condition };
 
 export type Category = (typeof categories)[number][0];
 export type ToolCategory = Exclude<Category, "all">;

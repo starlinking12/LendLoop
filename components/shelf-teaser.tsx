@@ -1,9 +1,7 @@
-"use client";
-
 import Image from "next/image";
 import { blurFor } from "./image-blur";
 import Link from "next/link";
-import { categories, categoryImages, fallbackImage } from "./app/shared";
+import { categories, categoryImages, fallbackImage } from "./app/catalog";
 
 export function ShelfTeaser() {
   return (
