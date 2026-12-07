@@ -42,15 +42,15 @@ describe("public landing page", () => {
     expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument();
   });
 
-  it("keeps the page usable when the shelf query crashes", () => {
+  it("renders the public shelf without requiring a live Convex connection", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     convexState.throwQueries = true;
 
     render(<Home />);
 
     expect(screen.getByRole("heading", { name: "Borrow what you need." })).toBeInTheDocument();
-    expect(screen.getByTestId("marketplace-error")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.queryByTestId("marketplace-error")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Browse the marketplace" })).toBeInTheDocument();
 
     consoleError.mockRestore();
   });

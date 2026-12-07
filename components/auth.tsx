@@ -128,24 +128,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const warm = useCallback(() => setWarmed(true), []);
 
-  // Quiet warm-up once the page itself is done.
-  useEffect(() => {
-    if (warmed) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const schedule = () => {
-      timer = setTimeout(() => {
-        const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 0));
-        idle(() => setWarmed(true));
-      }, 2500);
-    };
-    if (document.readyState === "complete") schedule();
-    else window.addEventListener("load", schedule, { once: true });
-    return () => {
-      window.removeEventListener("load", schedule);
-      if (timer) clearTimeout(timer);
-    };
-  }, [warmed]);
-
   const onState = useCallback((next: ClerkSnapshot) => {
     if (next.loaded && performance.getEntriesByName("ll-clerk-ready").length === 0) {
       performance.mark("ll-clerk-ready");

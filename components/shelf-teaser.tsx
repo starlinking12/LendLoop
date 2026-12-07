@@ -1,14 +1,11 @@
 "use client";
 
-import { useQuery } from "convex/react";
 import Image from "next/image";
 import { blurFor } from "./image-blur";
 import Link from "next/link";
-import { api } from "../convex/_generated/api";
 import { categories, categoryImages, fallbackImage } from "./app/shared";
 
 export function ShelfTeaser() {
-  const publicTools = useQuery(api.tools.listPublic, {});
   return (
     <section className="shelf" id="shelf" aria-label="The shelf">
       <div className="container">
@@ -27,7 +24,7 @@ export function ShelfTeaser() {
               </p>
               <span className="live-pill" style={{ marginTop: 14 }}>
                 <i aria-hidden="true" />
-                {publicTools === undefined ? "Live catalog" : `${publicTools.length} on the shelf`}
+                Browse by category
               </span>
             </div>
           </div>
