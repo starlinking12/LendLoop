@@ -5,6 +5,10 @@ import { useMutation, useQuery } from "convex/react";
 import { useMemo, useState, type FormEvent } from "react";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
+import {
+  useUserSession,
+  type UserSessionStatus,
+} from "./user-provisioner";
 
 const categories = [
   ["all", "All tools"],
@@ -37,6 +41,12 @@ const errorMessage = (error: unknown) =>
 
 export function Marketplace() {
   const { isLoaded, isSignedIn } = useAuth();
+  const {
+    status: sessionStatus,
+    isReady,
+    stalled,
+    retry,
+  } = useUserSession();
   const [section, setSection] = useState<Section>("browse");
   const [category, setCategory] = useState<Category>("all");
   const [toolName, setToolName] = useState("");
@@ -51,15 +61,29 @@ export function Marketplace() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const viewer = useQuery(api.users.viewer, {});
+  const viewer = useQuery(api.users.viewer, isSignedIn ? {} : "skip");
   const publicTools = useQuery(
     api.tools.listPublic,
     category === "all" ? {} : { category },
   );
-  const myTools = useQuery(api.tools.listMine, isSignedIn ? {} : "skip");
-  const myRequests = useQuery(api.borrowRequests.mine, isSignedIn ? {} : "skip");
-  const incoming = useQuery(api.borrowRequests.incoming, isSignedIn ? {} : "skip");
-  const isAdmin = isSignedIn && viewer?.role === "admin";
+  const signedIn = Boolean(isLoaded && isSignedIn);
+  // User-scoped functions throw "Account setup required" until the Convex
+  // user row exists. Skip them until provisioning confirms it, instead of
+  // subscribing during the sign-in transition.
+  const privateQueriesReady = signedIn && isReady;
+  const myTools = useQuery(
+    api.tools.listMine,
+    privateQueriesReady ? {} : "skip",
+  );
+  const myRequests = useQuery(
+    api.borrowRequests.mine,
+    privateQueriesReady ? {} : "skip",
+  );
+  const incoming = useQuery(
+    api.borrowRequests.incoming,
+    privateQueriesReady ? {} : "skip",
+  );
+  const isAdmin = privateQueriesReady && viewer?.role === "admin";
   const adminLoans = useQuery(api.borrowRequests.allForAdmin, isAdmin ? {} : "skip");
   const adminUsers = useQuery(api.admin.listUsers, isAdmin ? {} : "skip");
   const adminTools = useQuery(api.tools.listAllForAdmin, isAdmin ? {} : "skip");
@@ -143,7 +167,14 @@ export function Marketplace() {
     message: string,
   ) => runAction(() => action({ requestId }), message);
 
-  const signedIn = Boolean(isLoaded && isSignedIn);
+  // Signing out (or losing admin access) must not leave the content area
+  // empty on a tab that is no longer available.
+  const activeSection: Section =
+    !signedIn && section !== "browse"
+      ? "browse"
+      : section === "admin" && !isAdmin
+        ? "browse"
+        : section;
   const tabs: { id: Section; label: string; count?: number }[] = [
     { id: "browse", label: "Browse" },
     ...(signedIn ? [
@@ -168,10 +199,10 @@ export function Marketplace() {
       <nav className="marketplace__tabs" aria-label="Marketplace sections">
         {tabs.map((tab) => (
           <button
-            className={section === tab.id ? "marketplace__tab is-active" : "marketplace__tab"}
+            className={activeSection === tab.id ? "marketplace__tab is-active" : "marketplace__tab"}
             key={tab.id}
             type="button"
-            aria-current={section === tab.id ? "page" : undefined}
+            aria-current={activeSection === tab.id ? "page" : undefined}
             onClick={() => { setSection(tab.id); setError(""); setNotice(""); }}
           >
             {tab.label}
@@ -187,7 +218,11 @@ export function Marketplace() {
         </div>
       )}
 
-      {section === "browse" && (
+      {activeSection !== "browse" && signedIn && !isReady && (
+        <AccountSetup status={sessionStatus} stalled={stalled} onRetry={retry} />
+      )}
+
+      {activeSection === "browse" && (
         <div className="marketplace__content">
           <div className="marketplace__toolbar">
             <div>
@@ -220,9 +255,13 @@ export function Marketplace() {
                     <h4>{tool.name}</h4>
                     <p>Shared by a neighbor</p>
                     {signedIn ? (
-                      <button className="button button--ink tool-card__action" type="button" onClick={() => { setRequestTool(tool.toolId); setStartDate(dateToday()); setEndDate(dateToday()); }}>
-                        Request this tool <span aria-hidden="true">↗</span>
-                      </button>
+                      isReady ? (
+                        <button className="button button--ink tool-card__action" type="button" onClick={() => { setRequestTool(tool.toolId); setStartDate(dateToday()); setEndDate(dateToday()); }}>
+                          Request this tool <span aria-hidden="true">↗</span>
+                        </button>
+                      ) : (
+                        <p className="tool-card__signin">Setting up your account…</p>
+                      )
                     ) : <p className="tool-card__signin">Sign in to request a loan.</p>}
                   </div>
                 </article>
@@ -232,7 +271,7 @@ export function Marketplace() {
         </div>
       )}
 
-      {section === "listings" && signedIn && (
+      {activeSection === "listings" && signedIn && isReady && (
         <div className="marketplace__split">
           <form className="panel listing-form" onSubmit={submitTool}>
             <div className="panel__heading"><p className="eyebrow">{editingId ? "EDIT YOUR LISTING" : "GIVE A TOOL A SECOND LIFE"}</p><h3>{editingId ? "Update listing" : "List a tool"}</h3></div>
@@ -264,7 +303,7 @@ export function Marketplace() {
         </div>
       )}
 
-      {section === "requests" && signedIn && (
+      {activeSection === "requests" && signedIn && isReady && (
         <div className="panel panel--wide">
           <div className="panel__heading"><p className="eyebrow">YOUR BORROWING HISTORY</p><h3>My requests</h3></div>
           {myRequests === undefined ? <Loading /> : myRequests.length === 0 ? <Empty title="No requests yet." detail="Browse the shelf and request a tool when you need one." /> : (
@@ -273,7 +312,7 @@ export function Marketplace() {
         </div>
       )}
 
-      {section === "incoming" && signedIn && (
+      {activeSection === "incoming" && signedIn && isReady && (
         <div className="panel panel--wide">
           <div className="panel__heading"><p className="eyebrow">NEIGHBORS NEED YOUR TOOLS</p><h3>Incoming requests</h3></div>
           {incoming === undefined ? <Loading /> : incoming.length === 0 ? <Empty title="Nothing waiting for you." detail="New borrowing requests for your listings will appear here." /> : (
@@ -282,7 +321,7 @@ export function Marketplace() {
         </div>
       )}
 
-      {section === "admin" && viewer?.role === "admin" && (
+      {activeSection === "admin" && isAdmin && (
         <div className="admin-grid">
           <div className="panel">
             <div className="panel__heading"><p className="eyebrow">MEMBERS</p><h3>Trusted lenders</h3></div>
@@ -335,6 +374,62 @@ export function Marketplace() {
         </div>
       )}
     </section>
+  );
+}
+
+function AccountSetup({
+  status,
+  stalled,
+  onRetry,
+}: {
+  status: UserSessionStatus;
+  stalled: boolean;
+  onRetry: () => void;
+}) {
+  if (status === "error") {
+    return (
+      <div className="panel panel--wide" role="alert" data-testid="account-setup">
+        <div className="panel__heading">
+          <p className="eyebrow">YOUR ACCOUNT</p>
+          <h3>We couldn’t finish setting up your account.</h3>
+        </div>
+        <div className="empty-state">
+          <p>
+            Your sign-in worked, but LendLoop couldn’t create your neighborhood
+            profile. Nothing was changed.
+          </p>
+          <button type="button" className="button button--ink" onClick={onRetry}>
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="panel panel--wide"
+      role="status"
+      aria-live="polite"
+      data-testid="account-setup"
+    >
+      <div className="panel__heading">
+        <p className="eyebrow">YOUR ACCOUNT</p>
+        <h3>Setting up your account…</h3>
+      </div>
+      <div className="empty-state">
+        <p>
+          {stalled
+            ? "This is taking longer than expected. Check your connection, then try again."
+            : "Confirming your session and creating your neighborhood profile. This only takes a moment."}
+        </p>
+        {stalled && (
+          <button type="button" className="button button--ink" onClick={onRetry}>
+            Try again
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 
