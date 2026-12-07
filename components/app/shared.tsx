@@ -13,16 +13,6 @@ import type { Category, ToolCategory, Condition } from "./catalog";
 export { categories, conditions, categoryImages, fallbackImage, categoryName, conditionName, isCategory, blurFor };
 export type { Category, ToolCategory, Condition };
 
-export type Category = (typeof categories)[number][0];
-export type ToolCategory = Exclude<Category, "all">;
-export type Condition = (typeof conditions)[number][0];
-
-export const categoryName = (value: string) =>
-  categories.find(([key]) => key === value)?.[1] ?? value;
-export const conditionName = (value: string) =>
-  conditions.find(([key]) => key === value)?.[1] ?? value;
-export const isCategory = (value: string | null): value is Category =>
-  categories.some(([key]) => key === value);
 export const dateToday = () => new Date().toISOString().slice(0, 10);
 const GENERIC_ERROR = "Something went wrong. Please try again.";
 
