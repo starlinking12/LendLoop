@@ -30,8 +30,8 @@ import {
  *    cookie / Clerk redirect marker says the visitor may be signed in;
  *  - when the visitor goes for "Sign in" (a pointer, touch or focus on the
  *    button warms it up first);
- *  - otherwise quietly, a couple of seconds after the page finished loading,
- *    so it never competes with the page's own first paint.
+ *  - otherwise only when a visitor focuses, hovers, touches or clicks a sign-in
+ *    control. Visitors who do not need authentication never download Clerk.
  *
  * Components keep the same hook shapes as @clerk/nextjs (useAuth, useUser,
  * useClerk, SignInButton, UserButton).
