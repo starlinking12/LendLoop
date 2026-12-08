@@ -12,6 +12,7 @@ import type * as admin from "../admin.js";
 import type * as automation from "../automation.js";
 import type * as borrowRequests from "../borrowRequests.js";
 import type * as crons from "../crons.js";
+import type * as demo from "../demo.js";
 import type * as http from "../http.js";
 import type * as lib_admin from "../lib/admin.js";
 import type * as lib_auth from "../lib/auth.js";
@@ -33,6 +34,7 @@ declare const fullApi: ApiFromModules<{
   automation: typeof automation;
   borrowRequests: typeof borrowRequests;
   crons: typeof crons;
+  demo: typeof demo;
   http: typeof http;
   "lib/admin": typeof lib_admin;
   "lib/auth": typeof lib_auth;
