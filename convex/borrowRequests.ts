@@ -1,3 +1,4 @@
+import { assertNotDemoOwner } from "./demo";
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { datesOverlap, hasEnded, requireAdmin, requireCurrentUser, validateDateRange } from "./lib/domain";
@@ -24,6 +25,8 @@ export const create = mutation({
     if (tool.ownerId === borrower._id) {
       throw new ConvexError("You cannot request your own tool");
     }
+    const owner = await ctx.db.get(tool.ownerId);
+    if (owner) assertNotDemoOwner(owner.clerkId);
 
     const myRequests = await ctx.db
       .query("borrowRequests")
