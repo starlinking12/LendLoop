@@ -50,6 +50,7 @@ Every row that changes or returns protected data must be enforced in its Convex 
 | n8n editor is exposed | Loopback-only local binding; private HTTPS deployment and access control in production |
 | Secrets enter logs | Opaque IDs, sanitized errors, no request-body or credential logging |
 | Dependency compromise | Lockfile, npm audit, scoped CI permissions, dependency update configuration |
+| TLS stripping on repeat visits | Implemented: HSTS with includeSubDomains |
 
 ## Data-minimization decisions
 
@@ -81,6 +82,6 @@ Exported n8n JSON may contain credential IDs or environment variable names, neve
 - Convex catalog, listing CRUD, borrow lifecycle, admin inventory, and trusted-lender functions are implemented and covered by Convex tests. The Next.js UI now connects these flows; real Clerk/hosted Convex verification remains outstanding.
 - HMAC, replay receipts, idempotent acknowledgements, bounded retries, workflow exports, and participant activity are implemented; live n8n import/activation and end-to-end callback verification remain untested.
 - The local n8n Compose setup permits Code nodes to read environment variables so workflow code can access HMAC secrets. This assumes one trusted administrator and loopback-only access; it is not an acceptable multi-tenant production configuration. Production must use a reviewed credential-access design.
-- A Content Security Policy compatible with Clerk, Convex, Next.js scripts, and font hosting still needs implementation and browser verification.
-- Application-level abuse throttling is not implemented. Production requires managed rate limiting and additional Convex write guards.
-- The external General Sans stylesheet needs a production self-hosting decision.
+- A full signed-in session against the hosted Clerk development instance remains unverified end to end, and a Clerk production instance is still required before real launch (the modal currently shows Clerk's development-mode notice).
+- The Content Security Policy runs report-only until violation reports confirm nothing legitimate is blocked and nonce-based scripts replace `'unsafe-inline'`; only then should it flip to enforced.
+- In-memory throttling is per serverless instance. Production should add managed edge rate limiting; the per-account Convex write caps are the durable second layer.

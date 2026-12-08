@@ -6,7 +6,7 @@ LendLoop is a neighborhood tool-lending board built with Next.js App Router, Typ
 
 ## Current status
 
-Phases 1–4 are merged into `main` (PRs #10 to #17) and the app is deployed at https://lendloop-shelf.vercel.app. The multipage workspace (dashboard, marketplace, tool pages, listings, requests, profile, admin) is in the `feat/multipage-dashboard` pull request. Current test counts are in [docs/TESTING.md](docs/TESTING.md) and in the latest GitHub Actions run.
+Phases 1–4 are merged into `main` (PRs #10 to #17) and the app is deployed at https://lendloop-shelf.vercel.app, including the multipage workspace (dashboard, marketplace, tool pages, listings, requests, profile, admin). Current test counts are in [docs/TESTING.md](docs/TESTING.md) and in the latest GitHub Actions run.
 
 Implemented:
 - Live, privacy-minimal public catalog and category filtering
@@ -14,6 +14,8 @@ Implemented:
 - Owner-scoped listing create/edit/remove and date-based borrow requests
 - Lender approval/decline, borrower/lender returns, and admin controls
 - Convex authorization, inclusive date conflict checks, and security headers
+- HSTS, a report-only Content Security Policy with a sanitized reporting sink, and best-effort per-IP throttling on the public diagnostic endpoints
+- Per-account Convex write caps (50 active listings, 20 open requests) as abuse guards
 - Atomic lifecycle notification events and scheduled Convex delivery actions
 - Direction-specific HMAC-SHA256 signatures, five-minute timestamp validation, and per-attempt idempotent acknowledgements
 - Bounded retries (five attempts), acknowledgement timeouts, and participant-visible delivery activity
@@ -21,10 +23,10 @@ Implemented:
 - Sanitized n8n failure monitor and local loopback-only Docker Compose configuration
 
 Not yet verified:
-- Real Clerk sign-in and hosted Convex sessions
+- A full signed-in session against the hosted Clerk development instance; a Clerk production instance is still needed before real launch
 - A live n8n process, imported/activated workflows, and actual webhook round trips
 - External notification delivery (the current workflow intentionally logs mock notifications only)
-- Production CSP, rate limiting, production secret rotation, and deployment
+- Enforced (nonce-based) CSP after report-only tuning, managed edge rate limiting, and production secret rotation
 
 See [docs/TESTING.md](docs/TESTING.md) for the exact tested/mocked/untested matrix.
 

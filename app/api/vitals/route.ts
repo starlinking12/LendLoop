@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
+import { checkRateLimit, clientKey, tooManyRequests } from "../_lib/rate-limit";
 
 const MAX_BODY_BYTES = 4096;
+
+// One report per page view; 60/min per IP is generous for real browsing and
+// stops the log sink from being flooded.
 
 // Numeric fields a report may carry. Anything else is dropped, so the sink
 // cannot be used to write arbitrary text into the logs.
@@ -30,6 +34,9 @@ const TEXT_FIELDS: Record<string, number> = {
 };
 
 export async function POST(request: Request) {
+  const rate = checkRateLimit(clientKey(request), 60, 60_000);
+  if (!rate.ok) return tooManyRequests(rate.retryAfterSeconds);
+
   const contentLength = Number(request.headers.get("content-length") ?? 0);
   if (contentLength > MAX_BODY_BYTES) {
     return NextResponse.json({ ok: false }, { status: 413 });

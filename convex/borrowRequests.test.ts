@@ -253,4 +253,25 @@ describe("borrow request lifecycle and authorization", () => {
     await expect(t.withIdentity({ subject: "stranger" }).query(api.borrowRequests.allForAdmin, {})).rejects.toThrow("Admin");
     await expect(t.withIdentity({ subject: "admin" }).query(api.borrowRequests.allForAdmin, {})).resolves.toMatchObject([{ _id: requestId }]);
   });
+
+  it("caps open pending requests per borrower", async () => {
+    const t = convexTest(schema, modules);
+    const lenderId = await seedUser(t, "lender");
+    const borrowerId = await seedUser(t, "borrower");
+    await t.run(async (ctx) => {
+      for (let index = 0; index < 20; index += 1) {
+        const toolId = await ctx.db.insert("tools", {
+          ownerId: lenderId, name: `Tool ${index}`, category: "diy",
+          condition: "good", description: "", createdAt: index, updatedAt: index,
+        });
+        await ctx.db.insert("borrowRequests", {
+          toolId, borrowerId, lenderId, startDate: "2099-05-01",
+          endDate: "2099-05-02", status: "pending", createdAt: index, updatedAt: index,
+        });
+      }
+    });
+    const toolId = await seedTool(t, lenderId);
+    await expect(t.withIdentity({ subject: "borrower" }).mutation(api.borrowRequests.create, { toolId, ...range }))
+      .rejects.toThrow("Too many open requests");
+  });
 });

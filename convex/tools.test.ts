@@ -205,4 +205,26 @@ describe("public tool catalog and listing ownership", () => {
     expect(result?.removedAt).toBeTypeOf("number");
     expect(adminId).toBeDefined();
   });
+
+  it("caps active listings per owner at the abuse limit", async () => {
+    const t = convexTest(schema, modules);
+    const ownerId = await createUser(t, "owner");
+    await t.run(async (ctx) => {
+      for (let index = 0; index < 50; index += 1) {
+        await ctx.db.insert("tools", {
+          ownerId, name: `Tool ${index}`, category: "diy", condition: "good",
+          description: "", createdAt: index, updatedAt: index,
+        });
+      }
+    });
+    await expect(t.withIdentity({ subject: "owner" }).mutation(api.tools.create, {
+      name: "One too many", category: "diy", condition: "good", description: "",
+    })).rejects.toThrow("Listing limit reached");
+    // A removed listing must not count against the cap.
+    const anyTool = await t.run(async (ctx) => (await ctx.db.query("tools").first())!._id);
+    await t.run((ctx) => ctx.db.patch(anyTool, { removedAt: 999 }));
+    await expect(t.withIdentity({ subject: "owner" }).mutation(api.tools.create, {
+      name: "Replacement", category: "diy", condition: "good", description: "",
+    })).resolves.toBeDefined();
+  });
 });

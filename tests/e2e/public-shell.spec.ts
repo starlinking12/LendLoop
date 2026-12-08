@@ -43,4 +43,9 @@ test("responses include baseline security headers", async ({ request }) => {
   expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
   expect(headers["permissions-policy"]).toContain("camera=()");
   expect(headers["x-powered-by"]).toBeUndefined();
+  expect(headers["strict-transport-security"]).toContain("max-age=");
+  const csp = headers["content-security-policy-report-only"];
+  expect(csp).toContain("default-src 'self'");
+  expect(csp).toContain("frame-ancestors 'none'");
+  expect(csp).toContain("report-uri /api/csp-report");
 });

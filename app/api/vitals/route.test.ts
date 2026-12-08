@@ -29,4 +29,14 @@ describe("POST /api/vitals", () => {
     expect((await post("not json")).status).toBe(400);
     expect((await post({ unknown: "x" })).status).toBe(400);
   });
+
+  it("throttles floods from a single IP", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const fromOneIp = { "x-forwarded-for": "198.51.100.23" };
+    for (let index = 0; index < 60; index += 1) {
+      expect((await post({ ttfb: 1 }, fromOneIp)).status).toBe(202);
+    }
+    expect((await post({ ttfb: 1 }, fromOneIp)).status).toBe(429);
+    log.mockRestore();
+  });
 });
