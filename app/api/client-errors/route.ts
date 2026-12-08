@@ -1,8 +1,15 @@
 import { NextResponse } from "next/server";
+import { checkRateLimit, clientKey, tooManyRequests } from "../_lib/rate-limit";
 
 const MAX_BODY_BYTES = 2048;
 
+// Runtime errors are rare; 20/min per IP keeps a crashing client honest
+// without letting the endpoint become a free log-injection channel.
+
 export async function POST(request: Request) {
+  const rate = checkRateLimit(clientKey(request), 20, 60_000);
+  if (!rate.ok) return tooManyRequests(rate.retryAfterSeconds);
+
   const contentType = request.headers.get("content-type") ?? "";
   if (!contentType.toLowerCase().startsWith("application/json")) {
     return NextResponse.json({ ok: false }, { status: 415 });

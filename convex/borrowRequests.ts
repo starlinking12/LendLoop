@@ -3,6 +3,10 @@ import { mutation, query } from "./_generated/server";
 import { datesOverlap, hasEnded, requireAdmin, requireCurrentUser, validateDateRange } from "./lib/domain";
 import { queueAutomationEvent } from "./lib/automation";
 
+// Abuse guard: a borrower can only have this many open requests at once, so
+// one account cannot spam every lender on the shelf.
+export const MAX_PENDING_REQUESTS_PER_BORROWER = 20;
+
 export const create = mutation({
   args: {
     toolId: v.id("tools"),
@@ -19,6 +23,15 @@ export const create = mutation({
     }
     if (tool.ownerId === borrower._id) {
       throw new ConvexError("You cannot request your own tool");
+    }
+
+    const myRequests = await ctx.db
+      .query("borrowRequests")
+      .withIndex("by_borrower", (q) => q.eq("borrowerId", borrower._id))
+      .collect();
+    const pending = myRequests.filter((request) => request.status === "pending").length;
+    if (pending >= MAX_PENDING_REQUESTS_PER_BORROWER) {
+      throw new ConvexError(`Too many open requests (${MAX_PENDING_REQUESTS_PER_BORROWER} pending). Wait for answers before sending more.`);
     }
 
     const existing = await ctx.db

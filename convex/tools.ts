@@ -14,6 +14,10 @@ const toolFields = {
   description: v.string(),
 };
 
+// Abuse guards: bound what one account can write so a compromised or
+// scripted account cannot flood the catalog or a lender's inbox.
+export const MAX_ACTIVE_LISTINGS_PER_OWNER = 50;
+
 function normalizeTool(input: {
   name: string;
   description: string;
@@ -105,6 +109,14 @@ export const create = mutation({
   args: toolFields,
   handler: async (ctx, args) => {
     const user = await requireCurrentUser(ctx);
+    const owned = await ctx.db
+      .query("tools")
+      .withIndex("by_owner", (q) => q.eq("ownerId", user._id))
+      .collect();
+    const active = owned.filter((tool) => tool.removedAt === undefined).length;
+    if (active >= MAX_ACTIVE_LISTINGS_PER_OWNER) {
+      throw new ConvexError(`Listing limit reached (${MAX_ACTIVE_LISTINGS_PER_OWNER} active listings)`);
+    }
     const normalized = normalizeTool(args);
     const now = Date.now();
     return ctx.db.insert("tools", {
