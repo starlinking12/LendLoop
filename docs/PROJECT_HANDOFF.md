@@ -91,7 +91,7 @@ Scoped npm overrides pin patched transitive versions `ws@8.23.0` and `minimatch@
 
 ## Next work sequence
 
-1. Review the daily overdue batch cap (100) and add pagination before scaling beyond that volume.
+1. Overdue batches hold 500 reminders and return `hasMore`; teach the n8n workflow to loop with a new batch id while `hasMore` is true before scaling beyond that volume.
 2. Start local n8n only after local secrets and Convex variables are configured; import and activate the three workflows, then test a signed round trip.
 3. Verify real Clerk development sign-in and hosted Convex only after the environment is configured.
 4. Replace the mock notifier with a real provider only if explicitly approved; keep provider credentials in n8n credentials and use provider idempotency keys.

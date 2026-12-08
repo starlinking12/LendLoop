@@ -219,7 +219,7 @@ describe("MarketplaceView", () => {
     nav.pathname = "/marketplace";
     nav.search = "category=camping";
     render(<MarketplaceView />);
-    expect(screen.getByRole("heading", { name: "No camping tools yet." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "No listings in camping yet." })).toBeInTheDocument();
     expect(data.calls.find((c) => c.name === "tools:listPublic")?.args).toEqual({ category: "camping" });
     expect(screen.getByRole("combobox", { name: "Category" })).toHaveValue("camping");
   });

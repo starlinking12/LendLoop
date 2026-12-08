@@ -55,6 +55,33 @@ describe("borrow request lifecycle and authorization", () => {
     await expect(borrower.mutation(api.borrowRequests.create, { toolId, startDate: "2000-01-01", endDate: "2000-01-02" })).rejects.toThrow("cannot be in the past");
   });
 
+  it("does not approve a request whose dates have already passed", async () => {
+    const t = convexTest(schema, modules);
+    const lenderId = await seedUser(t, "lender");
+    const borrowerId = await seedUser(t, "borrower");
+    const toolId = await seedTool(t, lenderId);
+    const requestId = await t.run((ctx) => ctx.db.insert("borrowRequests", {
+      toolId, borrowerId, lenderId, startDate: "2000-01-01", endDate: "2000-01-03",
+      status: "pending", createdAt: 1, updatedAt: 1,
+    }));
+    const lender = t.withIdentity({ subject: "lender" });
+    await expect(lender.mutation(api.borrowRequests.approve, { requestId })).rejects.toThrow("already passed");
+    const stored = await t.run((ctx) => ctx.db.get(requestId));
+    expect(stored?.status).toBe("pending");
+  });
+
+  it("accepts a start date that is yesterday in UTC, which can still be today for a neighbor west of UTC", async () => {
+    const t = convexTest(schema, modules);
+    const lenderId = await seedUser(t, "lender");
+    await seedUser(t, "borrower");
+    const toolId = await seedTool(t, lenderId);
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const borrower = t.withIdentity({ subject: "borrower" });
+    await expect(borrower.mutation(api.borrowRequests.create, { toolId, startDate: twoDaysAgo, endDate: yesterday })).rejects.toThrow("cannot be in the past");
+    await expect(borrower.mutation(api.borrowRequests.create, { toolId, startDate: yesterday, endDate: yesterday })).resolves.toBeTruthy();
+  });
+
   it("prevents overlapping pending or approved requests for the same tool", async () => {
     const t = convexTest(schema, modules);
     const lenderId = await seedUser(t, "lender");
