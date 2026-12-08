@@ -126,6 +126,9 @@
 
 .sign-in-prompt {
   max-width: 34rem;
+  margin: clamp(32px, 8vh, 96px) auto;
+  text-align: center;
+  align-items: center;
 }
 
 .record__title {
