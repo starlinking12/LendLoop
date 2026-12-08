@@ -20,10 +20,37 @@ const generalSans = localFont({
   fallback: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
 });
 
+const siteUrl = "https://lendloop-shelf.vercel.app";
+const title = "LendLoop — Borrow what you need, lend what you don't";
+const description =
+  "A neighborhood shelf of good tools. Borrow what you need from people nearby, and lend what you don't — no store, no markup.";
+
 export const metadata: Metadata = {
-  title: "LendLoop — Borrow what you need, lend what you don't",
-  description:
-    "A neighborhood shelf of good tools. Borrow what you need from people nearby, and lend what you don't — no store, no markup.",
+  metadataBase: new URL(siteUrl),
+  title,
+  description,
+  openGraph: {
+    type: "website",
+    url: siteUrl,
+    siteName: "LendLoop",
+    title,
+    description,
+    images: [
+      {
+        url: "/images/hero-workshop.webp",
+        width: 2000,
+        height: 1125,
+        alt: "A sunlit workshop with hand tools laid out on a wooden bench.",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: ["/images/hero-workshop.webp"],
+  },
+  robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {

@@ -33,7 +33,7 @@ for (const route of routes) {
     await page.waitForTimeout(1500);
     if (process.env.REPEAT) { bytes = 0; reqs = 0; big.length = 0; const t1 = Date.now(); await page.goto(base + route, { waitUntil: "load", timeout: 180000 }); console.log("   repeat view: load " + (Date.now() - t1) + "ms, network " + (bytes / 1024).toFixed(0) + "KB in " + reqs + " requests"); }
     const m = await page.evaluate(() => { const n = performance.getEntriesByType("navigation")[0]; const f = performance.getEntriesByName("first-contentful-paint")[0]; return { ttfb: n.responseStart, fcp: f?.startTime, ...window.__m }; });
-    const top = big.filter(([l,id])=>!(urls[id]||"").startsWith("data:")).sort((a, b) => b[0] - a[0]).slice(0, 6).map(([l, id]) => `${(l / 1024).toFixed(0)}KB ${(urls[id] || "").slice(0, 90)}`);
+    const top = big.filter(([,id])=>!(urls[id]||"").startsWith("data:")).sort((a, b) => b[0] - a[0]).slice(0, 6).map(([l, id]) => `${(l / 1024).toFixed(0)}KB ${(urls[id] || "").slice(0, 90)}`);
     rows.push({ ...m, load: tLoad, signin, kb: bytes / 1024, reqs, top });
     await ctx.close();
   }
