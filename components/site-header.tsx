@@ -2,7 +2,7 @@
 
 import { useAuth } from "./auth";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AuthControls } from "./auth-controls";
 
 type SiteHeaderProps = {
@@ -15,12 +15,39 @@ export function SiteHeader({ variant = "public" }: SiteHeaderProps) {
   const { isLoaded, isSignedIn } = useAuth();
   const signedIn = Boolean(isLoaded && isSignedIn);
   const solid = variant === "app";
+  const menuRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 28);
     update();
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
+  }, []);
+
+  // A native <details> menu only closes via its summary. Close it on Escape,
+  // on any outside pointer press, and after following one of its links, so it
+  // never floats over the page while the visitor scrolls.
+  useEffect(() => {
+    const menu = menuRef.current;
+    if (!menu) return;
+    const close = () => menu.removeAttribute("open");
+    const onPointerDown = (event: PointerEvent) => {
+      if (menu.open && !menu.contains(event.target as Node)) close();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    const onClick = (event: MouseEvent) => {
+      if ((event.target as HTMLElement).closest("a")) close();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    menu.addEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+      menu.removeEventListener("click", onClick);
+    };
   }, []);
 
   if (solid) {
@@ -62,7 +89,7 @@ export function SiteHeader({ variant = "public" }: SiteHeaderProps) {
         </nav>
 
         <div className="site-header__account">
-          <details className="site-menu">
+          <details className="site-menu" ref={menuRef}>
             <summary>Menu</summary>
             <div className="site-menu__panel">
               <a href="#shelf">The shelf</a>
