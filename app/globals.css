@@ -1178,6 +1178,7 @@
 .footer__top {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: 8px;
   margin-top: 22px;
   color: var(--white);
@@ -1190,7 +1191,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 18px;
-  padding: 22px 0 30px;
+  padding-block: 22px 30px;
   border-top: 1px solid rgba(255, 255, 255, 0.16);
   color: rgba(255, 255, 255, 0.48);
   font-family: var(--font-outlier);
