@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { datesOverlap, requireAdmin, requireCurrentUser, validateDateRange } from "./lib/domain";
+import { datesOverlap, hasEnded, requireAdmin, requireCurrentUser, validateDateRange } from "./lib/domain";
 import { queueAutomationEvent } from "./lib/automation";
 
 export const create = mutation({
@@ -97,6 +97,9 @@ export const approve = mutation({
     }
     if (request.status !== "pending") {
       throw new ConvexError("Only pending requests can be approved");
+    }
+    if (hasEnded(request.endDate)) {
+      throw new ConvexError("These dates have already passed. Ask the borrower to send a new request.");
     }
     const tool = await ctx.db.get(request.toolId);
     if (!tool || tool.removedAt !== undefined) {

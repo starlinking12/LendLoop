@@ -83,7 +83,7 @@ const faqs = [
   {
     question: "Who can see my details?",
     answer:
-      "The public shelf shows the tool, its category and its condition. Your account details are never part of a listing.",
+      "The public shelf shows the tool and its category. Your account details are never part of a listing.",
   },
   {
     question: "What can I list?",

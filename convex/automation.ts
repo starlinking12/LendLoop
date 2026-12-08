@@ -7,6 +7,8 @@ import { signWebhook } from "./lib/webhookSecurity";
 
 const MAX_ATTEMPTS = 5;
 const RETRY_DELAYS_MS = [1_000, 5_000, 30_000, 120_000] as const;
+// Stays well under Convex's per-mutation limits on writes and scheduled calls.
+const MAX_OVERDUE_BATCH = 500;
 const RECEIPT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const forLoan = query({
@@ -210,15 +212,15 @@ export const claimOverdueBatch = internalMutation({
       )
       .unique();
     if (prior?.responseJson) {
-      return { duplicate: true, items: JSON.parse(prior.responseJson) as Array<Record<string, unknown>> };
+      const cached = JSON.parse(prior.responseJson) as
+        | Array<Record<string, unknown>>
+        | { items: Array<Record<string, unknown>>; hasMore?: boolean };
+      // Receipts written before `hasMore` existed hold a bare array.
+      return Array.isArray(cached)
+        ? { duplicate: true, items: cached, hasMore: false }
+        : { duplicate: true, items: cached.items, hasMore: cached.hasMore ?? false };
     }
 
-    const overdue = await ctx.db
-      .query("borrowRequests")
-      .withIndex("by_status_and_end_date", (q) =>
-        q.eq("status", "approved").lt("endDate", args.today),
-      )
-      .take(100);
     const items: Array<{
       eventId: string;
       eventType: "overdue-reminder";
@@ -228,9 +230,29 @@ export const claimOverdueBatch = internalMutation({
       endDate: string;
     }> = [];
 
-    for (const loan of overdue) {
+    // Walk the overdue loans in order, skipping any that already have today's
+    // reminder, until the batch is full. A later batch on the same day (with
+    // a new batch id) therefore picks up where this one stopped instead of
+    // repeating the first loans.
+    let hasMore = false;
+    const overdue = ctx.db
+      .query("borrowRequests")
+      .withIndex("by_status_and_end_date", (q) =>
+        q.eq("status", "approved").lt("endDate", args.today),
+      );
+    for await (const loan of overdue) {
+      const eventKey = `overdue:${loan._id}:${args.today}:${loan.borrowerId}`;
+      const existing = await ctx.db
+        .query("automationEvents")
+        .withIndex("by_event_key", (q) => q.eq("eventKey", eventKey))
+        .unique();
+      if (existing) continue;
+      if (items.length >= MAX_OVERDUE_BATCH) {
+        hasMore = true;
+        break;
+      }
       const eventId = await queueAutomationEvent(ctx, {
-        eventKey: `overdue:${loan._id}:${args.today}:${loan.borrowerId}`,
+        eventKey,
         eventType: "overdue-reminder",
         loanId: loan._id,
         recipientId: loan.borrowerId,
@@ -254,9 +276,9 @@ export const claimOverdueBatch = internalMutation({
       eventId: args.batchId,
       receivedAt: now,
       expiresAt: now + RECEIPT_TTL_MS,
-      responseJson: JSON.stringify(items),
+      responseJson: JSON.stringify({ items, hasMore }),
     });
-    return { duplicate: false, items };
+    return { duplicate: false, items, hasMore };
   },
 });
 

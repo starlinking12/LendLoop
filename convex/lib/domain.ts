@@ -26,6 +26,24 @@ export async function requireAdmin(ctx: DbContext) {
   return user;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Dates are plain calendar strings picked in the neighbor's own time zone, but
+ * the server clock is UTC. Local "today" is never more than a day behind UTC
+ * today, so anything earlier than UTC today minus one day is certainly in the
+ * past everywhere, while a neighbor west of UTC is not wrongly rejected for
+ * picking their own today.
+ */
+export function earliestValidToday(now = Date.now()) {
+  return new Date(now - DAY_MS).toISOString().slice(0, 10);
+}
+
+/** True once a date range has certainly ended in every time zone. */
+export function hasEnded(endDate: string, now = Date.now()) {
+  return endDate < earliestValidToday(now);
+}
+
 export function validateDateRange(startDate: string, endDate: string) {
   const isRealDate = (value: string) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -39,8 +57,7 @@ export function validateDateRange(startDate: string, endDate: string) {
   if (endDate < startDate) {
     throw new ConvexError("End date must be on or after the start date");
   }
-  const today = new Date().toISOString().slice(0, 10);
-  if (startDate < today) {
+  if (startDate < earliestValidToday()) {
     throw new ConvexError("Start date cannot be in the past");
   }
 }

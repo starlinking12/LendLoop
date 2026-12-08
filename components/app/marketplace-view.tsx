@@ -155,7 +155,7 @@ export function MarketplaceView({ initialTools }: { initialTools?: PublicTool[] 
               <h3>
                 {category === "all"
                   ? "The shelf is waiting for its first tool."
-                  : `No ${categoryName(category).toLowerCase()} tools yet.`}
+                  : `No listings in ${categoryName(category).toLowerCase()} yet.`}
               </h3>
               <p>
                 When neighbors list something, it will appear here. A ladder, a

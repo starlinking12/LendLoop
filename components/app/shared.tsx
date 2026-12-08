@@ -47,7 +47,13 @@ export const conditionName = (value: string) =>
   conditions.find(([key]) => key === value)?.[1] ?? value;
 export const isCategory = (value: string | null): value is Category =>
   categories.some(([key]) => key === value);
-export const dateToday = () => new Date().toISOString().slice(0, 10);
+// The neighbor's own calendar day, not UTC's: the date picker and the server
+// both treat these as plain calendar dates.
+export const dateToday = () => {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+};
 const GENERIC_ERROR = "Something went wrong. Please try again.";
 
 /**

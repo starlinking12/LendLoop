@@ -236,10 +236,35 @@ describe("automation events and signed integration receipts", () => {
     expect(first.duplicate).toBe(false);
     expect(first.items).toHaveLength(1);
     expect(first.items[0]).toMatchObject({ loanId: overdue.loanId, eventType: "overdue-reminder", endDate: "2099-04-01" });
-    expect(replay).toEqual({ duplicate: true, items: first.items });
+    expect(replay).toEqual({ duplicate: true, items: first.items, hasMore: false });
     const events = await t.run((ctx) => ctx.db.query("automationEvents").collect());
     expect(events).toHaveLength(1);
   });
+
+  it("works through more overdue loans than one batch holds, without repeating any", async () => {
+    const t = convexTest(schema, modules);
+    const total = 503;
+    await t.run(async (ctx) => {
+      const lenderId = await ctx.db.insert("users", { clerkId: "bulk-lender", role: "user", trustedLender: false, createdAt: 1, updatedAt: 1 });
+      const borrowerId = await ctx.db.insert("users", { clerkId: "bulk-borrower", role: "user", trustedLender: false, createdAt: 1, updatedAt: 1 });
+      const toolId = await ctx.db.insert("tools", { ownerId: lenderId, name: "Ladder", category: "diy", condition: "good", description: "", createdAt: 1, updatedAt: 1 });
+      for (let i = 0; i < total; i++) {
+        await ctx.db.insert("borrowRequests", { toolId, borrowerId, lenderId, startDate: "2099-01-01", endDate: "2099-04-01", status: "approved", createdAt: 1, updatedAt: 1 });
+      }
+    });
+
+    const first = await t.mutation(internal.automation.claimOverdueBatch, { batchId: "overdue-batch-a", today: "2099-04-05" });
+    const second = await t.mutation(internal.automation.claimOverdueBatch, { batchId: "overdue-batch-b", today: "2099-04-05" });
+    const third = await t.mutation(internal.automation.claimOverdueBatch, { batchId: "overdue-batch-c", today: "2099-04-05" });
+
+    expect(first.items).toHaveLength(500);
+    expect(first.hasMore).toBe(true);
+    expect(second.items).toHaveLength(3);
+    expect(second.hasMore).toBe(false);
+    expect(third.items).toHaveLength(0);
+    const loanIds = new Set([...first.items, ...second.items].map((item) => item.loanId));
+    expect(loanIds.size).toBe(total);
+  }, 60_000);
 
   it("records acknowledgements exactly once and transitions the event to sent", async () => {
     const t = convexTest(schema, modules);
