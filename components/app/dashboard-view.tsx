@@ -66,6 +66,17 @@ export function DashboardView() {
         <Stat label="Incoming to answer" value={loaded ? incomingPending.length : undefined} href="/incoming" />
       </div>
 
+      {loaded && myTools.length === 0 && myRequests.length === 0 && incoming.length === 0 && (
+        <section className="panel first-run" aria-labelledby="first-run-title">
+          <h2 className="panel__title" id="first-run-title">Get started in three steps</h2>
+          <ol className="first-run__steps">
+            <li><strong>List a tool.</strong> Add one thing you rarely use.</li>
+            <li><strong>Browse the shelf.</strong> See what neighbors are lending.</li>
+            <li><strong>Send a request.</strong> Pick your dates and wait for the yes.</li>
+          </ol>
+        </section>
+      )}
+
       <nav className="quick-tiles" aria-label="Quick actions">
         {[
           ["/list-tool", "List a tool", "Put something useful on the shelf", "/images/wrench-hand.webp"],
@@ -143,7 +154,7 @@ export function DashboardView() {
 
         <section className="panel" aria-labelledby="dash-requests">
           <div className="panel__heading panel__heading--row">
-            <h2 className="panel__title" id="dash-requests">Pending borrowing requests</h2>
+            <h2 className="panel__title" id="dash-requests">My pending requests</h2>
             <Link className="text-action" href="/requests">All requests</Link>
           </div>
           {myRequests === undefined ? <ListSkeleton /> : myPending.length === 0 ? (

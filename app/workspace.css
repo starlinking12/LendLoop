@@ -547,3 +547,120 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Dashboard polish (mobile-first review pass)
+--------------------------------------------------------------------------- */
+
+/* Empty states: tight, evenly spaced, CTA clearly separated from the copy. */
+.panel .empty-state {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-xs);
+  padding: var(--space-sm) 0 var(--space-2xs);
+}
+
+.panel .empty-state h4,
+.panel .empty-state p {
+  margin: 0;
+}
+
+.panel .empty-state .button {
+  margin-top: var(--space-xs);
+}
+
+/* Card headers: the action never wraps, the title may. */
+.panel__heading--row {
+  align-items: center;
+}
+
+.panel__heading--row .panel__title {
+  min-width: 0;
+  text-wrap: balance;
+}
+
+.panel__heading--row .text-action {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Hero secondary button: readable over any photo. */
+.dash-hero__ghost {
+  border-color: rgba(255, 255, 255, 0.9);
+  background: rgba(12, 11, 10, 0.55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.dash-hero__ghost:hover {
+  background: rgba(12, 11, 10, 0.75);
+}
+
+/* Category tiles: stronger scrim so labels stay legible on bright photos. */
+.dash-cat::after {
+  background: linear-gradient(180deg, rgba(8, 8, 7, 0) 30%, rgba(8, 8, 7, 0.85));
+}
+
+.dash-cat__name {
+  line-height: 1.15;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 760px) {
+  /* Three compact stats in one row instead of three full-width cards. */
+  .stat-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-xs);
+  }
+
+  .stat {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-between;
+    gap: var(--space-xs);
+    padding: var(--space-sm);
+  }
+
+  .stat__label {
+    order: 2;
+    line-height: 1.25;
+  }
+
+  .stat__value {
+    order: 1;
+    font-size: var(--text-2xl);
+  }
+
+  /* Edge fade tells people the tab row scrolls. */
+  .app-nav__inner {
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+    padding-right: 36px;
+  }
+
+  .dash-hero__actions .button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+.first-run {
+  margin-bottom: var(--space-lg);
+}
+
+.first-run__steps {
+  display: grid;
+  gap: var(--space-xs);
+  margin: var(--space-sm) 0 0;
+  padding-left: 1.25rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.first-run__steps strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.panel__heading--row {
+  margin-bottom: var(--space-xs);
+}
