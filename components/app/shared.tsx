@@ -41,6 +41,9 @@ export type Category = (typeof categories)[number][0];
 export type ToolCategory = Exclude<Category, "all">;
 export type Condition = (typeof conditions)[number][0];
 
+export const SAMPLE_PREFIX = "[Demo] ";
+export const isSampleTool = (name: string) => name.startsWith(SAMPLE_PREFIX);
+export const sampleToolName = (name: string) => name.replace(/^\[Demo\]\s*/, "");
 export const categoryName = (value: string) =>
   categories.find(([key]) => key === value)?.[1] ?? value;
 export const conditionName = (value: string) =>

@@ -14,6 +14,8 @@ import {
   categoryImages,
   categoryName,
   fallbackImage,
+  isSampleTool,
+  sampleToolName,
   Loading,
 } from "./shared";
 
@@ -45,12 +47,15 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
     );
   }
 
+  const sample = isSampleTool(tool.name);
+  const displayName = sample ? sampleToolName(tool.name) : tool.name;
+
   return (
     <>
       <p className="breadcrumb">
         <Link href="/marketplace">Marketplace</Link>
         <span aria-hidden="true"> / </span>
-        <span>{tool.name}</span>
+        <span>{displayName}</span>
       </p>
       <article className="tool-detail">
         <div className="tool-detail__media">
@@ -65,17 +70,23 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           />
         </div>
         <div className="tool-detail__body">
-          <p className="label">( {categoryName(tool.category)} )</p>
-          <h1 className="page-head__title">{tool.name}</h1>
+          <p className="label">
+            ( {categoryName(tool.category)}{sample ? " · Sample" : ""} )
+          </p>
+          <h1 className="page-head__title">{displayName}</h1>
           <p className="page-head__lede">
-            Shared by a neighbor. Lender details stay private until a request is made.
+            {sample
+              ? "Sample listing only — not a real item, and cannot be borrowed."
+              : "Shared by a neighbor. Lender details stay private until a request is made."}
           </p>
           {sent && (
             <div className="marketplace__feedback" role="status">
               <span>Your borrowing request has been sent to the lender.</span>
             </div>
           )}
-          {signedIn ? (
+          {sample ? (
+            <p className="tool-card__signin">Sample only — not requestable.</p>
+          ) : signedIn ? (
             isReady ? (
               <button className="button button--ink" type="button" onClick={() => setOpen(true)}>
                 Request this tool

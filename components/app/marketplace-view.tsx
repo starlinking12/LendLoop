@@ -17,6 +17,8 @@ import {
   categoryName,
   fallbackImage,
   isCategory,
+  isSampleTool,
+  sampleToolName,
   GridSkeleton,
   PageHead,
   type Category,
@@ -168,45 +170,56 @@ export function MarketplaceView({ initialTools }: { initialTools?: PublicTool[] 
           </div>
         ) : (
           <div className="tool-grid">
-            {publicTools.map((tool) => (
-              <article className="tool-card" key={tool.toolId}>
-                <div className="tool-card__media">
-                  <Image
-                    src={categoryImages[tool.category] ?? fallbackImage}
-                    alt=""
-                    fill
-                    placeholder="blur"
-                    blurDataURL={blurFor(categoryImages[tool.category] ?? fallbackImage)}
-                    sizes="(max-width: 640px) 100vw, (max-width: 1000px) 50vw, 33vw"
-                  />
-                </div>
-                <div className="tool-card__topline">
-                  <span>{categoryName(tool.category)}</span>
-                  <span>Loanable</span>
-                </div>
-                <div className="tool-card__body">
-                  <h3>
-                    <Link href={`/tools/${tool.toolId}`}>{tool.name}</Link>
-                  </h3>
-                  <p>Shared by a neighbor</p>
-                  {signedIn ? (
-                    isReady ? (
-                      <button
-                        className="button button--ink tool-card__action"
-                        type="button"
-                        onClick={() => setRequestTool(tool.toolId)}
-                      >
-                        Request this tool <span aria-hidden="true">↗</span>
-                      </button>
+            {publicTools.map((tool) => {
+              const sample = isSampleTool(tool.name);
+              return (
+                <article className="tool-card" key={tool.toolId}>
+                  <div className="tool-card__media">
+                    <Image
+                      src={categoryImages[tool.category] ?? fallbackImage}
+                      alt=""
+                      fill
+                      placeholder="blur"
+                      blurDataURL={blurFor(categoryImages[tool.category] ?? fallbackImage)}
+                      sizes="(max-width: 640px) 100vw, (max-width: 1000px) 50vw, 33vw"
+                    />
+                  </div>
+                  <div className="tool-card__topline">
+                    <span>{categoryName(tool.category)}</span>
+                    <span>{sample ? "Sample" : "Loanable"}</span>
+                  </div>
+                  <div className="tool-card__body">
+                    <h3>
+                      <Link href={`/tools/${tool.toolId}`}>
+                        {sample ? sampleToolName(tool.name) : tool.name}
+                      </Link>
+                    </h3>
+                    <p>
+                      {sample
+                        ? "Sample listing — not real, and cannot be borrowed."
+                        : "Shared by a neighbor"}
+                    </p>
+                    {sample ? (
+                      <p className="tool-card__signin">Sample only — not requestable.</p>
+                    ) : signedIn ? (
+                      isReady ? (
+                        <button
+                          className="button button--ink tool-card__action"
+                          type="button"
+                          onClick={() => setRequestTool(tool.toolId)}
+                        >
+                          Request this tool <span aria-hidden="true">↗</span>
+                        </button>
+                      ) : (
+                        <p className="tool-card__signin">Setting up your account…</p>
+                      )
                     ) : (
-                      <p className="tool-card__signin">Setting up your account…</p>
-                    )
-                  ) : (
-                    <p className="tool-card__signin">Sign in to request a loan.</p>
-                  )}
-                </div>
-              </article>
-            ))}
+                      <p className="tool-card__signin">Sign in to request a loan.</p>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </div>
